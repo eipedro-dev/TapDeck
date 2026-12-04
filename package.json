@@ -1,0 +1,47 @@
+{
+  "name": "tapdeck",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tapdeck: transforma um Android em painel de controle (estilo Stream Deck) para o Windows.",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "doctor": "node scripts/doctor.mjs",
+    "dev:web": "pnpm --filter @tapdeck/web dev",
+    "dev:mobile": "pnpm --filter @tapdeck/mobile start",
+    "dev:server": "pnpm --filter @tapdeck/server start:dev",
+    "dev:packages": "pnpm --filter \"./packages/*\" --parallel run dev",
+    "build:packages": "pnpm --filter \"./packages/*\" run build",
+    "build": "pnpm -r --if-present run build",
+    "lint": "eslint packages spikes scripts && pnpm -r --if-present run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm -r --if-present run test"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,css,yml,yaml}": [
+      "prettier --write"
+    ]
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.6.3",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

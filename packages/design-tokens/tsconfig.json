@@ -1,0 +1,4 @@
+{
+  "extends": "@tapdeck/config/tsconfig.base.json",
+  "include": ["src", "tests", "tsup.config.ts"]
+}

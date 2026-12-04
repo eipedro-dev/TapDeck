@@ -1,0 +1,15 @@
+{
+  "name": "tapdeck-spike-s2-network",
+  "private": true,
+  "type": "module",
+  "description": "Spike S2: servidor Socket.IO trivial para testar o celular na rede local.",
+  "scripts": {
+    "server": "node server.mjs",
+    "client": "node client-node.mjs"
+  },
+  "dependencies": {
+    "qrcode-terminal": "^0.12.0",
+    "socket.io": "^4.8.0",
+    "socket.io-client": "^4.8.0"
+  }
+}

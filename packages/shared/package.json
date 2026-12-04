@@ -1,0 +1,39 @@
+{
+  "name": "@tapdeck/shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Contratos do Tapdeck: schemas zod, protocolo, biblioteca de botões e erros.",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tapdeck/config": "workspace:*",
+    "tsup": "^9.0.0",
+    "vitest": "^5.1.2"
+  }
+}
