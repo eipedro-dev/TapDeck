@@ -4,7 +4,6 @@ packages:
 
 # Dependências autorizadas a rodar scripts de instalação (esbuild baixa o binário nativo)
 allowBuilds:
+  '@parcel/watcher': true
   esbuild: true
 # Mesmo efeito para versões do pnpm que ainda usam o nome antigo
-onlyBuiltDependencies:
-  - esbuild

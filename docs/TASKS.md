@@ -26,23 +26,23 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
 
 ## Fase 0 — Fundação
 
-- [ ] **T0.1 (P0) Monorepo pnpm** — `apps/{mobile,web,server}`, `packages/{shared,design-tokens,config}`, `docs/`, `scripts/`; `engines`/`.nvmrc`; `.npmrc` (usar `node-linker=hoisted` se o Metro exigir).
+- [X] **T0.1 (P0) Monorepo pnpm** — `apps/{mobile,web,server}`, `packages/{shared,design-tokens,config}`, `docs/`, `scripts/`; `engines`/`.nvmrc`; `.npmrc` (usar `node-linker=hoisted` se o Metro exigir).
   - CA: `pnpm install` na raiz funciona; scripts `dev:web`, `dev:mobile`, `dev:server`, `lint`, `typecheck`, `test`, `build` existem.
-- [ ] **T0.2 (P0) Config compartilhada** — tsconfig base estrito, ESLint, Prettier, EditorConfig, hooks de commit (lint-staged + Conventional Commits).
+- [X] **T0.2 (P0) Config compartilhada** — tsconfig base estrito, ESLint, Prettier, EditorConfig, hooks de commit (lint-staged + Conventional Commits).
   - CA: `pnpm lint` e `pnpm typecheck` passam em todos os pacotes.
-- [ ] **T0.3 (P0) `design-tokens`** — cores, tipografia, espaçamento, raios, motion e gradiente conforme DESIGN §12; export TS e CSS variables.
+- [X] **T0.3 (P0) `design-tokens`** — cores, tipografia, espaçamento, raios, motion e gradiente conforme DESIGN §12; export TS e CSS variables.
   - T: teste de snapshot dos tokens; web e mobile importam sem duplicar valores.
-- [ ] **T0.4 (P0) `shared` v0** — `ActionSchema`, `Page`, `Button`, `Layout`, eventos WS, erros, interface `TapdeckApi`, catálogo da biblioteca (24), `icon-registry` v0 (~150–250 nomes Reicon).
+- [X] **T0.4 (P0) `shared` v0** — `ActionSchema`, `Page`, `Button`, `Layout`, eventos WS, erros, interface `TapdeckApi`, catálogo da biblioteca (24), `icon-registry` v0 (~150–250 nomes Reicon).
   - CA: os 24 itens da biblioteca validam em `ActionSchema`; todo ícone usado pela biblioteca está no `icon-registry`.
   - T: testes de contrato (schemas válidos/ inválidos, `open_url` só http/https, `open_app` sem argumentos, protocolo só allowlist).
-- [ ] **T0.5 (P0) CI (GitHub Actions)** — lint, typecheck, test, build, `pnpm audit`, cache do pnpm.
+- [X] **T0.5 (P0) CI (GitHub Actions)** — lint, typecheck, test, build, `pnpm audit`, cache do pnpm.
   - CA: PR com falha em qualquer etapa fica vermelho.
-- [ ] **T0.6 (P0) Scaffold dos 3 apps** — Vite (web), Expo (mobile), Nest (server), cada um com "hello" e 1 teste passando.
-- [ ] **T0.7 (P0) Spikes de risco** (descartáveis; resultado em `docs/spikes.md`):
-  - [ ] **S1 Windows:** em Node no Windows nativo, executar bloquear, tecla de volume, `Win+PrintScreen` e abrir Calculadora. Comparar biblioteca nativa de teclado (ex.: fork do nut.js) vs PowerShell/Win32. **Decidir ADR-009.** Testar também `Suspender` (hibernação) e `Win+Alt+R`.
-  - [ ] **S2 Rede:** celular (A10, *development build*) conecta por Socket.IO a um servidor trivial no PC na LAN, com HTTP sem TLS; medir latência ida e volta.
-  - [ ] **S3 QR:** `expo-camera` lê QR no A10 com rapidez aceitável.
-  - [ ] **S4 Performance:** grade 4×6 com ícones Reicon (`reicon-react-native`) e animação de toque (Reanimated) a ~60 fps no A10; confirmar dependências do pacote de ícones.
+- [X] **T0.6 (P0) Scaffold dos 3 apps** — Vite (web), Expo (mobile), Nest (server), cada um com "hello" e 1 teste passando.
+- [X] **T0.7 (P0) Spikes de risco** (descartáveis; resultado em `docs/spikes.md`):
+  - [X] **S1 Windows:** em Node no Windows nativo, executar bloquear, tecla de volume, `Win+PrintScreen` e abrir Calculadora. Comparar biblioteca nativa de teclado (ex.: fork do nut.js) vs PowerShell/Win32. **Decidir ADR-009.** Testar também `Suspender` (hibernação) e `Win+Alt+R`.
+  - [X] **S2 Rede:** celular (A10, *development build*) conecta por Socket.IO a um servidor trivial no PC na LAN, com HTTP sem TLS; medir latência ida e volta.
+  - [X] **S3 QR:** `expo-camera` lê QR no A10 com rapidez aceitável.
+  - [X] **S4 Performance:** grade 4×6 com ícones Reicon (`reicon-react-native`) e animação de toque (Reanimated) a ~60 fps no A10; confirmar dependências do pacote de ícones.
   - CA: relatório curto com decisão e números; riscos novos entram no PRD §11.
 
 ---
