@@ -12,7 +12,7 @@ import {
   Smartphone,
   Unplug,
   Wifi,
-} from "lucide-react";
+} from "@/lib/icons";
 import { PageHeader } from "@/components/tapdeck/page-header";
 import { StatusIndicator, type ConnectionStatus } from "@/components/tapdeck/status-indicator";
 import { Button } from "@/components/ui/button";

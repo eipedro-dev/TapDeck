@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search } from "@/lib/icons";
 import { LIBRARY, type DeckItem } from "@/lib/deck-data";
 import { useDeck } from "@/state/deck-context";
 import {

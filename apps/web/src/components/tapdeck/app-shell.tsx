@@ -14,11 +14,12 @@ import {
   Smartphone,
   Wifi,
   X,
-} from "lucide-react";
+} from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { TapdeckLogo } from "./logo";
 import { StatusIndicator } from "./status-indicator";
 import { useDeck } from "@/state/deck-context";
+import { LIBRARY } from "@/lib/deck-data";
 
 const NAV_ITEMS = [
   { title: "Visão geral", url: "/", icon: LayoutDashboard },
@@ -33,7 +34,7 @@ const NAV_ITEMS = [
 const TITLES: Record<string, { title: string; eyebrow: string }> = {
   "/": { title: "Visão geral", eyebrow: "CENTRAL DE CONTROLE" },
   "/deck": { title: "Meu Deck", eyebrow: "CONSTRUTOR VISUAL" },
-  "/biblioteca": { title: "Biblioteca de botões", eyebrow: "50 AÇÕES PRONTAS" },
+  "/biblioteca": { title: "Biblioteca de botões", eyebrow: `${LIBRARY.length} AÇÕES PRONTAS` },
   "/personalizados": { title: "Botões personalizados", eyebrow: "SUAS AÇÕES" },
   "/paginas": { title: "Gerenciamento de páginas", eyebrow: "ORGANIZAÇÃO DO DECK" },
   "/dispositivos": { title: "Dispositivos", eyebrow: "CONEXÃO LOCAL" },

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Layers3, Plus } from "lucide-react";
+import { Check, Layers3, Plus } from "@/lib/icons";
 import { useDeck } from "@/state/deck-context";
 import { LIBRARY, type DeckItem } from "@/lib/deck-data";
 import { PageHeader } from "@/components/tapdeck/page-header";

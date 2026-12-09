@@ -1,0 +1,76 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fireEvent, render } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { DeckIcon } from "@/components/tapdeck/deck-icon";
+import { BRAND_ICONS, brandIconSrc } from "@/lib/brand-icons";
+import { LIBRARY } from "@/lib/deck-data";
+
+const publicFile = (src: string) => path.resolve(process.cwd(), "public", `.${src}`);
+
+describe("local brand icons", () => {
+  it("registers every brand used by the library", () => {
+    for (const item of LIBRARY) {
+      if (item.brand) expect(BRAND_ICONS[item.brand], item.templateId).toBeDefined();
+    }
+  });
+
+  it("has a valid local SVG file for every registered brand that is not pending", () => {
+    for (const [brand, info] of Object.entries(BRAND_ICONS)) {
+      const src = `/assets/icons/${info.group}/${brand}.svg`;
+      if (info.pending) {
+        expect(existsSync(publicFile(src)), `${brand} is pending but the file exists`).toBe(false);
+        continue;
+      }
+      expect(existsSync(publicFile(src)), `missing ${src}`).toBe(true);
+      const svg = readFileSync(publicFile(src), "utf8");
+      expect(svg.trimStart().startsWith("<svg"), brand).toBe(true);
+      expect(svg, brand).toContain("viewBox=");
+      expect(svg, brand).not.toMatch(/<script|href=|https?:\/\/(?!www\.w3\.org)/);
+    }
+  });
+
+  it("builds local paths grouped by apps and games, and none for pending or unknown brands", () => {
+    expect(brandIconSrc("googlechrome")).toBe("/assets/icons/apps/googlechrome.svg");
+    expect(brandIconSrc("steam")).toBe("/assets/icons/games/steam.svg");
+    expect(brandIconSrc("microsoftword")).toBeUndefined();
+    expect(brandIconSrc("not-a-brand")).toBeUndefined();
+    expect(brandIconSrc(undefined)).toBeUndefined();
+  });
+
+  it("renders the local image for an official icon", () => {
+    const { container } = render(
+      <DeckIcon item={{ icon: "Globe2", brand: "googlechrome", name: "Chrome" }} />,
+    );
+    const img = container.querySelector("img");
+    expect(img).toHaveAttribute("src", "/assets/icons/apps/googlechrome.svg");
+    expect(img).toHaveAttribute("alt", "Logotipo Chrome");
+  });
+
+  it("falls back to the generic icon when the file fails to load", () => {
+    const { container } = render(
+      <DeckIcon item={{ icon: "Globe2", brand: "googlechrome", name: "Chrome" }} />,
+    );
+    fireEvent.error(container.querySelector("img")!);
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+  });
+
+  it("uses the generic icon (no request) while a brand file is pending", () => {
+    const { container } = render(
+      <DeckIcon item={{ icon: "FileText", brand: "microsoftword", name: "Word" }} />,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+  });
+
+  it("does not load logos, fonts or scripts from remote hosts", () => {
+    const html = readFileSync(path.resolve(process.cwd(), "index.html"), "utf8");
+    expect(html).not.toMatch(/fonts\.googleapis|cdn\./);
+    const source = readFileSync(
+      path.resolve(process.cwd(), "src/components/tapdeck/deck-icon.tsx"),
+      "utf8",
+    );
+    expect(source).not.toMatch(/simpleicons|https?:\/\//);
+  });
+});

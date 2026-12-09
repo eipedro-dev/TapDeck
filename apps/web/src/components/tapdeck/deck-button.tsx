@@ -1,6 +1,6 @@
 import type { CSSProperties, DragEvent } from "react";
-import { Plus } from "lucide-react";
-import type { DeckItem } from "@/lib/deck-data";
+import { Plus } from "@/lib/icons";
+import { LABEL_COLORS, resolveLabelColor, type DeckItem } from "@/lib/deck-data";
 import { cn } from "@/lib/utils";
 import { DeckIcon } from "./deck-icon";
 
@@ -28,6 +28,7 @@ export function DeckButton({
   const style: CSSProperties = {
     background: item.gradient ? "var(--gradient-system)" : item.color,
   };
+  const labelColor = resolveLabelColor(item);
   return (
     <button
       type="button"
@@ -50,6 +51,8 @@ export function DeckButton({
         className={cn("relative h-7 w-7 text-foreground", compact && "h-5 w-5")}
       />
       <span
+        data-label-color={labelColor}
+        style={{ color: LABEL_COLORS[labelColor] }}
         className={cn(
           "relative line-clamp-2 w-full text-xs font-medium leading-tight",
           compact && "text-[9px]",

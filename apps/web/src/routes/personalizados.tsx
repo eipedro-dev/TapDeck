@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Copy, Grid3X3, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Copy, Grid3X3, Pencil, Plus, Sparkles, Trash2 } from "@/lib/icons";
 import { useDeck } from "@/state/deck-context";
 import type { DeckItem } from "@/lib/deck-data";
 import { PageHeader } from "@/components/tapdeck/page-header";
 import { DeckIcon } from "@/components/tapdeck/deck-icon";
+import { LABEL_COLORS, resolveLabelColor } from "@/lib/deck-data";
 import { ButtonFields } from "@/components/tapdeck/button-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -221,7 +222,11 @@ function CustomButtonsPage() {
               >
                 <div className="flex flex-col items-center gap-3">
                   <DeckIcon item={draft} className="h-9 w-9" />
-                  <span className="max-w-[120px] break-words text-center text-xs font-medium">
+                  <span
+                    data-label-color={resolveLabelColor(draft)}
+                    style={{ color: LABEL_COLORS[resolveLabelColor(draft)] }}
+                    className="max-w-[120px] break-words text-center text-xs font-medium"
+                  >
                     {draft.name}
                   </span>
                 </div>

@@ -1,134 +1,10 @@
 import { useState } from "react";
-import {
-  Activity,
-  AlignLeft,
-  AppWindow,
-  AudioLines,
-  Bug,
-  Camera,
-  CircleDot,
-  Clapperboard,
-  Zap,
-  Trash2,
-  Layers3,
-  Clipboard,
-  CloudUpload,
-  Code2,
-  Container,
-  Copy,
-  ExternalLink,
-  FileText,
-  Gamepad,
-  Gamepad2,
-  GitBranch,
-  Github,
-  GitPullRequestArrow,
-  Globe2,
-  Grip,
-  LayoutGrid,
-  LockKeyhole,
-  MessageCircle,
-  MessagesSquare,
-  MessageSquare,
-  Mic,
-  Moon,
-  Music2,
-  NotebookPen,
-  PanelBottom,
-  PenTool,
-  Play,
-  Pause as PlayPause,
-  PlusSquare,
-  Presentation,
-  Radio,
-  Redo2,
-  RefreshCw,
-  Rocket,
-  RotateCcw,
-  Scissors,
-  SkipBack,
-  SkipForward,
-  Smile,
-  SquareTerminal,
-  Table2,
-  Timer,
-  TimerReset,
-  Twitch,
-  Type,
-  Undo2,
-  Video,
-  Volume1,
-  Volume2,
-  VolumeX,
-  Youtube,
-  type LucideIcon,
-} from "lucide-react";
+import { brandIconSrc } from "@/lib/brand-icons";
+import { AppWindow, ICONS } from "@/lib/icons";
 import type { DeckItem } from "@/lib/deck-data";
 import { cn } from "@/lib/utils";
 
-export const ICONS: Record<string, LucideIcon> = {
-  Activity,
-  AlignLeft,
-  AppWindow,
-  AudioLines,
-  Bug,
-  Camera,
-  CircleDot,
-  Clapperboard,
-  Zap,
-  Trash2,
-  Layers3,
-  Clipboard,
-  CloudUpload,
-  Code2,
-  Container,
-  Copy,
-  ExternalLink,
-  FileText,
-  Gamepad,
-  Gamepad2,
-  GitBranch,
-  Github,
-  GitPullRequestArrow,
-  Globe2,
-  Grip,
-  LayoutGrid,
-  LockKeyhole,
-  MessageCircle,
-  MessagesSquare,
-  MessageSquare,
-  Mic,
-  Moon,
-  Music2,
-  NotebookPen,
-  PanelBottom,
-  PenTool,
-  Play,
-  PlayPause,
-  PlusSquare,
-  Presentation,
-  Radio,
-  Redo2,
-  RefreshCw,
-  Rocket,
-  RotateCcw,
-  Scissors,
-  SkipBack,
-  SkipForward,
-  Smile,
-  SquareTerminal,
-  Table2,
-  Timer,
-  TimerReset,
-  Twitch,
-  Type,
-  Undo2,
-  Video,
-  Volume1,
-  Volume2,
-  VolumeX,
-  Youtube,
-};
+export { ICONS };
 
 export const ICON_CHOICES = [
   "AppWindow",
@@ -159,18 +35,23 @@ interface DeckIconProps {
   className?: string;
 }
 
+/**
+ * Logotipos de softwares e jogos vêm de arquivos locais (`public/assets/icons`, veja brand-icons.ts).
+ * Sem o arquivo (ou se ele falhar ao carregar), usa o ícone genérico do Reicon.
+ */
 export function DeckIcon({ item, className }: DeckIconProps) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const Icon = ICONS[item.icon] ?? AppWindow;
+  const src = brandIconSrc(item.brand);
 
-  if (item.brand && !failed) {
+  if (src && failedSrc !== src) {
     return (
       <img
-        src={`https://cdn.simpleicons.org/${item.brand}`}
+        src={src}
         alt={`Logotipo ${item.name}`}
         className={cn("h-7 w-7 object-contain", className)}
         loading="lazy"
-        onError={() => setFailed(true)}
+        onError={() => setFailedSrc(src)}
       />
     );
   }

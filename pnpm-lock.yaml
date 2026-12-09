@@ -490,6 +490,9 @@ importers:
       recharts:
         specifier: ^2.15.4
         version: 2.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      reicon-react:
+        specifier: ^1.2.7
+        version: 1.2.7(react@19.3.1)
       sonner:
         specifier: ^2.0.7
         version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -7161,6 +7164,11 @@ packages:
   regjsparser@1.0.1:
     resolution: {integrity: sha512-ZBYo+KTM71P9fdt2tN1WQKGxx0r0VJ/UrVzBAN/x+gLxU8h+jA5D4Alhc66PkrNk/Ii3wP4rcZ1F3M98qxWnDQ==}
     hasBin: true
+
+  reicon-react@1.2.7:
+    resolution: {integrity: sha512-kQAKEUa0m731XJwR1BDWFHHVTdj308kkvy91+0ZFpXPmKJZZ98+cA1Kd/gPTnvofRv3iP2G04GWb6ID7I0tOmA==}
+    peerDependencies:
+      react: '>=16.8.0'
 
   require-directory@2.1.1:
     resolution: {integrity: sha512-fGxEI7+wsG9xrvdjsrlmL22OMTTiHRwAMroiEeMgq8gzoLC/PQr7RsRDSTLUg/bZAZtF+TVIkHc6/4RIKrui+Q==}
@@ -15902,6 +15910,10 @@ snapshots:
   regjsparser@1.0.1:
     dependencies:
       jsesc: 3.1.0
+
+  reicon-react@1.2.7(react@19.3.1):
+    dependencies:
+      react: 19.3.1
 
   require-directory@2.1.1: {}
 

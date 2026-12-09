@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Copy, Layers3, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Copy, Layers3, Pencil, Plus, Trash2 } from "@/lib/icons";
 import { useDeck } from "@/state/deck-context";
 import type { DeckPage } from "@/lib/deck-data";
 import { PageHeader } from "@/components/tapdeck/page-header";

@@ -11,7 +11,8 @@ import {
   Smartphone,
   Sparkles,
   Zap,
-} from "lucide-react";
+} from "@/lib/icons";
+import { DECK_SLOTS, LIBRARY } from "@/lib/deck-data";
 import { useDeck } from "@/state/deck-context";
 import { PageHeader } from "@/components/tapdeck/page-header";
 import { StatusIndicator } from "@/components/tapdeck/status-indicator";
@@ -41,13 +42,13 @@ export const Route = createFileRoute("/")({
 });
 
 function OverviewPage() {
-  const { pages, activePage, activity, customButtons } = useDeck();
+  const { pages, activePage, activity, customButtons, settings } = useDeck();
   const buttonCount = pages.reduce((total, page) => total + page.slots.filter(Boolean).length, 0);
   const stats = [
     {
       label: "Servidor Node.js",
       value: "Online",
-      detail: "Porta 38217",
+      detail: `Porta ${settings.port}`,
       icon: Server,
       status: true,
     },
@@ -67,7 +68,7 @@ function OverviewPage() {
     {
       label: "Páginas",
       value: String(pages.length),
-      detail: "12 espaços por página",
+      detail: `${DECK_SLOTS} espaços por página`,
       icon: Layers3,
     },
   ];
@@ -118,7 +119,7 @@ function OverviewPage() {
               <p className="tech-label text-primary">CONTINUE DE ONDE PAROU</p>
               <h3 className="mt-2 text-lg font-medium tracking-tight">{activePage.name}</h3>
               <p className="mt-1 text-xs text-muted-foreground">
-                {activePage.slots.filter(Boolean).length} de 12 espaços preenchidos
+                {activePage.slots.filter(Boolean).length} de {DECK_SLOTS} espaços preenchidos
               </p>
             </div>
             <Link
@@ -151,74 +152,80 @@ function OverviewPage() {
           </div>
         </section>
 
-        <section className="surface-panel p-5 sm:p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="tech-label text-muted-foreground">ATIVIDADE RECENTE</p>
-              <h3 className="mt-2 text-lg font-medium">Últimas ações</h3>
-            </div>
-            <Zap className="h-4 w-4 text-primary" />
-          </div>
-          <div className="mt-5 space-y-1">
-            {activity.slice(0, 4).map((entry, index) => (
-              <div
-                key={entry.id}
-                className="relative flex gap-3 rounded-lg px-2 py-3 transition hover:bg-surface-raised"
-              >
-                {index < Math.min(activity.length, 4) - 1 && (
-                  <span className="absolute bottom-[-4px] left-[23px] top-11 w-px bg-border" />
-                )}
-                <div className="relative grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-border bg-background text-muted-foreground">
-                  <DeckIcon
-                    item={{ icon: entry.icon, name: entry.label }}
-                    className="h-3.5 w-3.5"
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium">{entry.label}</p>
-                  <p className="mt-1 truncate text-[10px] text-muted-foreground">{entry.detail}</p>
-                </div>
-                <span className="shrink-0 font-mono text-[8px] text-muted-foreground/70">
-                  {entry.time}
-                </span>
+        <div className="grid gap-5">
+          <section className="surface-panel p-5 sm:p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="tech-label text-muted-foreground">ATIVIDADE RECENTE</p>
+                <h3 className="mt-2 text-lg font-medium">Últimas ações</h3>
               </div>
-            ))}
-          </div>
-        </section>
+              <Zap className="h-4 w-4 text-primary" />
+            </div>
+            <div className="mt-5 space-y-1">
+              {activity.slice(0, 4).map((entry, index) => (
+                <div
+                  key={entry.id}
+                  className="relative flex gap-3 rounded-lg px-2 py-3 transition hover:bg-surface-raised"
+                >
+                  {index < Math.min(activity.length, 4) - 1 && (
+                    <span className="absolute bottom-[-4px] left-[23px] top-11 w-px bg-border" />
+                  )}
+                  <div className="relative grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-border bg-background text-muted-foreground">
+                    <DeckIcon
+                      item={{ icon: entry.icon, name: entry.label }}
+                      className="h-3.5 w-3.5"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-medium">{entry.label}</p>
+                    <p className="mt-1 truncate text-[10px] text-muted-foreground">
+                      {entry.detail}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-mono text-[8px] text-muted-foreground/70">
+                    {entry.time}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+          <section
+            className="grid gap-4 md:grid-cols-2 xl:grid-cols-1"
+            aria-label="Atalhos da biblioteca"
+          >
+            <Link
+              to="/biblioteca"
+              className="group surface-panel flex items-center gap-4 p-5 transition hover:border-primary/35"
+            >
+              <div className="grid h-12 w-12 place-items-center rounded-xl bg-orange-soft text-primary">
+                <BookOpen className="h-5 w-5" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-sm font-medium">Explorar biblioteca</h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {LIBRARY.length} ações prontas para usar e adaptar.
+                </p>
+              </div>
+              <ChevronRight className="h-4 w-4 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-primary" />
+            </Link>
+            <Link
+              to="/personalizados"
+              className="group surface-panel flex items-center gap-4 p-5 transition hover:border-primary/35"
+            >
+              <div className="grid h-12 w-12 place-items-center rounded-xl border border-border bg-surface-raised text-muted-foreground transition group-hover:text-primary">
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-sm font-medium">Criar botão personalizado</h3>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Seu ícone, sua cor e a ação que você precisa.
+                </p>
+              </div>
+              <Plus className="h-4 w-4 text-muted-foreground transition group-hover:text-primary" />
+            </Link>
+          </section>
+        </div>
       </div>
-
-      <section className="mt-5 grid gap-4 md:grid-cols-2">
-        <Link
-          to="/biblioteca"
-          className="group surface-panel flex items-center gap-4 p-5 transition hover:border-primary/35"
-        >
-          <div className="grid h-12 w-12 place-items-center rounded-xl bg-orange-soft text-primary">
-            <BookOpen className="h-5 w-5" />
-          </div>
-          <div className="flex-1">
-            <h3 className="text-sm font-medium">Explorar biblioteca</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              50 ações prontas para usar e adaptar.
-            </p>
-          </div>
-          <ChevronRight className="h-4 w-4 text-muted-foreground transition group-hover:translate-x-1 group-hover:text-primary" />
-        </Link>
-        <Link
-          to="/personalizados"
-          className="group surface-panel flex items-center gap-4 p-5 transition hover:border-primary/35"
-        >
-          <div className="grid h-12 w-12 place-items-center rounded-xl border border-border bg-surface-raised text-muted-foreground transition group-hover:text-primary">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <div className="flex-1">
-            <h3 className="text-sm font-medium">Criar botão personalizado</h3>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Seu ícone, sua cor e a ação que você precisa.
-            </p>
-          </div>
-          <Plus className="h-4 w-4 text-muted-foreground transition group-hover:text-primary" />
-        </Link>
-      </section>
     </div>
   );
 }

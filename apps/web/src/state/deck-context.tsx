@@ -18,6 +18,9 @@ import {
   type ActivityItem,
   type DeckItem,
   type DeckPage,
+  enforceBrandBackground,
+  sanitizeItemUpdates,
+  LIBRARY,
 } from "@/lib/deck-data";
 
 export interface DeckSettings {
@@ -63,7 +66,7 @@ const DEFAULT_SETTINGS: DeckSettings = {
   notifications: true,
   launchOnStartup: false,
   sounds: false,
-  port: "38217",
+  port: "3737",
   deviceName: "Galaxy A10 de Pedro",
 };
 
@@ -108,10 +111,21 @@ export function DeckProvider({ children }: { children: ReactNode }) {
           settings: DeckSettings;
         }>;
         if (parsed.pages?.length && parsed.pages.every((page) => page.slots.length === DECK_SLOTS))
-          setPages(parsed.pages);
+          setPages(
+            parsed.pages.map((page) => ({
+              ...page,
+              slots: page.slots.map((item) => (item ? enforceBrandBackground(item) : null)),
+            })),
+          );
         if (parsed.activePageId) setActivePageId(parsed.activePageId);
         if (parsed.customButtons) setCustomButtons(parsed.customButtons);
-        if (parsed.favorites) setFavorites(parsed.favorites);
+        if (parsed.favorites) {
+          const known = new Set<string>([
+            ...LIBRARY.map((item) => item.templateId),
+            ...(parsed.customButtons ?? []).map((item) => item.templateId),
+          ]);
+          setFavorites(parsed.favorites.filter((id) => known.has(id)));
+        }
         if (parsed.settings) setSettings({ ...DEFAULT_SETTINGS, ...parsed.settings });
       }
     } catch {
@@ -179,7 +193,9 @@ export function DeckProvider({ children }: { children: ReactNode }) {
     setPages((current) =>
       current.map((page) => ({
         ...page,
-        slots: page.slots.map((item) => (item?.id === id ? { ...item, ...updates } : item)),
+        slots: page.slots.map((item) =>
+          item?.id === id ? { ...item, ...sanitizeItemUpdates(item, updates) } : item,
+        ),
       })),
     );
   }, []);

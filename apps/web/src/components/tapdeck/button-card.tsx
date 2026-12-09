@@ -1,5 +1,5 @@
 import type { DragEvent } from "react";
-import { Check, Heart, Plus } from "lucide-react";
+import { Check, Heart, Plus } from "@/lib/icons";
 import type { DeckItem } from "@/lib/deck-data";
 import { cn } from "@/lib/utils";
 import { DeckIcon } from "./deck-icon";

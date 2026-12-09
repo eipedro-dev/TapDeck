@@ -1,3 +1,6 @@
+import { isKnownBrand } from "./brand-icons";
+import { contrastRatio } from "./color";
+
 export const DECK_COLUMNS = 4;
 export const DECK_ROWS = 3;
 export const DECK_SLOTS = DECK_COLUMNS * DECK_ROWS;
@@ -15,9 +18,10 @@ export type ActionType = (typeof ACTION_TYPES)[number];
 export type Category =
   | "Aplicativos e produtividade"
   | "Áudio e sistema"
-  | "Desenvolvimento"
   | "Jogos e streaming"
   | "Navegação e utilidades";
+
+export type LabelColor = "black" | "white";
 
 export interface DeckItem {
   id: string;
@@ -32,6 +36,8 @@ export interface DeckItem {
   brand?: string | undefined;
   gradient?: boolean | undefined;
   custom?: boolean | undefined;
+  /** Cor do nome exibido no botão. Sem valor, é escolhida pelo contraste com o fundo. */
+  labelColor?: LabelColor | undefined;
 }
 
 export interface DeckPage {
@@ -51,7 +57,6 @@ export interface ActivityItem {
 export const CATEGORIES: Array<{ name: Category; short: string }> = [
   { name: "Aplicativos e produtividade", short: "Aplicativos" },
   { name: "Áudio e sistema", short: "Áudio e sistema" },
-  { name: "Desenvolvimento", short: "Desenvolvimento" },
   { name: "Jogos e streaming", short: "Jogos e streaming" },
   { name: "Navegação e utilidades", short: "Navegação" },
 ];
@@ -95,6 +100,16 @@ export const LIBRARY: DeckItem[] = [
     "chrome.exe",
     { brand: "googlechrome" },
   ),
+  template(
+  "valorant",
+  "VALORANT",
+  "Abrir o VALORANT",
+  "Jogos e streaming",
+  "Gamepad2",
+  "Abrir aplicativo",
+  "RiotClientServices.exe",
+  { brand: "valorant" },
+),
   template(
     "spotify",
     "Spotify",
@@ -184,6 +199,36 @@ export const LIBRARY: DeckItem[] = [
     "Abrir aplicativo",
     "whatsapp.exe",
     { brand: "whatsapp" },
+  ),
+  template(
+    "vscode",
+    "Visual Studio Code",
+    "Abrir o editor de código",
+    "Aplicativos e produtividade",
+    "Code2",
+    "Abrir aplicativo",
+    "code.exe",
+    { brand: "visualstudiocode" },
+  ),
+  template(
+    "github",
+    "GitHub",
+    "Abrir seus repositórios",
+    "Aplicativos e produtividade",
+    "Github",
+    "Abrir site",
+    "https://github.com",
+    { brand: "github" },
+  ),
+  template(
+    "docker",
+    "Docker Desktop",
+    "Abrir seus containers",
+    "Aplicativos e produtividade",
+    "Container",
+    "Abrir aplicativo",
+    "docker desktop.exe",
+    { brand: "docker" },
   ),
 
   template(
@@ -275,100 +320,6 @@ export const LIBRARY: DeckItem[] = [
     "Activity",
     "Atalho de teclado",
     "Ctrl + Shift + Esc",
-  ),
-
-  template(
-    "vscode",
-    "Visual Studio Code",
-    "Abrir o editor de código",
-    "Desenvolvimento",
-    "Code2",
-    "Abrir aplicativo",
-    "code.exe",
-    { brand: "visualstudiocode" },
-  ),
-  template(
-    "github",
-    "GitHub",
-    "Abrir seus repositórios",
-    "Desenvolvimento",
-    "Github",
-    "Abrir site",
-    "https://github.com",
-    { brand: "github" },
-  ),
-  template(
-    "docker",
-    "Docker Desktop",
-    "Abrir seus containers",
-    "Desenvolvimento",
-    "Container",
-    "Abrir aplicativo",
-    "docker desktop.exe",
-    { brand: "docker" },
-  ),
-  template(
-    "terminal",
-    "Terminal",
-    "Abrir o Windows Terminal",
-    "Desenvolvimento",
-    "SquareTerminal",
-    "Abrir aplicativo",
-    "wt.exe",
-  ),
-  template(
-    "git-pull",
-    "Git pull",
-    "Atualizar a branch atual",
-    "Desenvolvimento",
-    "GitPullRequestArrow",
-    "Comando do sistema",
-    "git pull",
-  ),
-  template(
-    "git-push",
-    "Git push",
-    "Enviar commits para o remoto",
-    "Desenvolvimento",
-    "GitBranch",
-    "Comando do sistema",
-    "git push",
-  ),
-  template(
-    "devtools",
-    "Ferramentas de desenvolvedor",
-    "Inspecionar a página ativa",
-    "Desenvolvimento",
-    "Bug",
-    "Atalho de teclado",
-    "Ctrl + Shift + I",
-  ),
-  template(
-    "run-project",
-    "Executar projeto",
-    "Rodar o script de desenvolvimento",
-    "Desenvolvimento",
-    "Rocket",
-    "Comando do sistema",
-    "npm run dev",
-  ),
-  template(
-    "format",
-    "Formatar documento",
-    "Formatar o arquivo aberto no editor",
-    "Desenvolvimento",
-    "AlignLeft",
-    "Atalho de teclado",
-    "Shift + Alt + F",
-  ),
-  template(
-    "toggle-terminal",
-    "Alternar terminal",
-    "Mostrar ou ocultar o terminal integrado",
-    "Desenvolvimento",
-    "PanelBottom",
-    "Atalho de teclado",
-    "Ctrl + '",
   ),
 
   template(
@@ -592,22 +543,6 @@ export const DEFAULT_CUSTOM: DeckItem[] = [
     color: "#646464",
     gradient: false,
   },
-  {
-    ...template(
-      "custom-deploy",
-      "Deploy",
-      "Publicar a versão atual do projeto",
-      "Desenvolvimento",
-      "CloudUpload",
-      "Comando do sistema",
-      "npm run deploy",
-    ),
-    id: "custom-deploy",
-    templateId: "custom-deploy",
-    custom: true,
-    color: "#333333",
-    gradient: true,
-  },
 ];
 
 export function instantiateItem(item: DeckItem, instanceId: string): DeckItem {
@@ -669,19 +604,6 @@ export const DEFAULT_PAGES: DeckPage[] = [
     "volume-down",
     "screenshot",
   ]),
-  pageFromTemplates("desenvolvimento", "Desenvolvimento", [
-    "vscode",
-    "github",
-    "docker",
-    "terminal",
-    "git-pull",
-    "git-push",
-    "run-project",
-    "format",
-    "devtools",
-    "toggle-terminal",
-    "chrome",
-  ]),
   pageFromTemplates("streaming", "Streaming", [
     "obs",
     "twitch",
@@ -737,8 +659,70 @@ export const INITIAL_ACTIVITY: ActivityItem[] = [
   {
     id: "a4",
     label: "Deck sincronizado",
-    detail: "5 páginas · 52 botões",
+    detail: `${DEFAULT_PAGES.length} páginas · ${DEFAULT_PAGES.reduce((total, page) => total + page.slots.filter(Boolean).length, 0)} botões`,
     time: "há 31 min",
     icon: "RefreshCw",
   },
 ];
+
+// ---------- Cor do nome do botão ----------
+
+export const LABEL_COLORS: Record<LabelColor, string> = { black: "#000000", white: "#FFFFFF" };
+
+export const LABEL_COLOR_OPTIONS: Array<{ value: LabelColor; label: string }> = [
+  { value: "black", label: "Preto" },
+  { value: "white", label: "Branco" },
+];
+
+/** Contraste mínimo aceito para o nome do botão (texto de interface). */
+export const LABEL_MIN_CONTRAST = 3;
+
+/** Cores do gradiente oficial na região onde o nome aparece (parte inferior do botão). */
+const GRADIENT_LABEL_REFERENCE = ["#C10801", "#E85002"] as const;
+
+type LabelContext = Pick<DeckItem, "color" | "gradient" | "labelColor">;
+
+export function labelContrast(item: LabelContext, color: LabelColor): number {
+  const backgrounds: readonly string[] = item.gradient ? GRADIENT_LABEL_REFERENCE : [item.color];
+  return Math.min(
+    ...backgrounds.map((background) => contrastRatio(LABEL_COLORS[color], background)),
+  );
+}
+
+/** Padrão: branco (identidade atual do design); preto só quando o branco ficaria ilegível. */
+export function resolveLabelColor(item: LabelContext): LabelColor {
+  if (item.labelColor) return item.labelColor;
+  return labelContrast(item, "white") >= LABEL_MIN_CONTRAST ? "white" : "black";
+}
+
+export function hasLowLabelContrast(item: LabelContext): boolean {
+  return labelContrast(item, resolveLabelColor(item)) < LABEL_MIN_CONTRAST;
+}
+
+// ---------- Fundo fixo dos botões com logotipo oficial ----------
+
+/** Botões da biblioteca com logotipo oficial têm o fundo travado; botões personalizados, não. */
+export function isBackgroundLocked(item: Pick<DeckItem, "brand" | "custom">): boolean {
+  return !item.custom && isKnownBrand(item.brand);
+}
+
+/** Remove de uma atualização as mudanças de fundo que a regra do logotipo oficial não permite. */
+export function sanitizeItemUpdates(
+  item: Pick<DeckItem, "brand" | "custom">,
+  updates: Partial<DeckItem>,
+): Partial<DeckItem> {
+  const removesBrand = "brand" in updates && !updates.brand;
+  if (!isBackgroundLocked(item) || removesBrand) return updates;
+  const allowed = { ...updates };
+  delete allowed.color;
+  delete allowed.gradient;
+  return allowed;
+}
+
+/** Garante o fundo original da biblioteca em dados antigos (estado salvo ou backup importado). */
+export function enforceBrandBackground(item: DeckItem): DeckItem {
+  if (!isBackgroundLocked(item)) return item;
+  const original = LIBRARY.find((entry) => entry.templateId === item.templateId);
+  if (!original) return item;
+  return { ...item, color: original.color, gradient: original.gradient };
+}

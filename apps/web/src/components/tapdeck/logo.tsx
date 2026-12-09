@@ -9,18 +9,12 @@ export function TapdeckLogo({
 }) {
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <div className="relative grid h-9 w-9 shrink-0 grid-cols-2 gap-1 rounded-lg bg-primary p-2 shadow-lg shadow-primary/15">
-        <span className="rounded-[2px] bg-primary-foreground" />
-        <span className="rounded-[2px] bg-primary-foreground/55" />
-        <span className="rounded-[2px] bg-primary-foreground/55" />
-        <span className="rounded-[2px] bg-primary-foreground" />
-      </div>
+      <img src="/favicon.svg" alt="" aria-hidden="true" className="h-9 w-9 shrink-0" />
       {!compact && (
         <div className="min-w-0 leading-none">
-          <div className="text-[17px] font-semibold tracking-[-0.035em] text-foreground">
-            tap<span className="text-primary">deck</span>
+          <div className="text-4xl font-semibold tracking-[-0.035em] text-foreground">
+            Tap<span className="text-primary">Deck</span>
           </div>
-          <div className="tech-label mt-1.5 text-[7px] text-muted-foreground">CONTROL CENTER</div>
         </div>
       )}
     </div>

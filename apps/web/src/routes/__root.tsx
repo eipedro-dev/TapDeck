@@ -61,7 +61,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Tapdeck — Central de controle" },
       {
         name: "description",
-        content: "Configure seu Galaxy A10 como um Stream Deck para Windows.",
+        content: "Configure seu Celular como um Stream Deck para Windows.",
       },
       { name: "author", content: "Tapdeck" },
       { property: "og:title", content: "Tapdeck — Central de controle" },

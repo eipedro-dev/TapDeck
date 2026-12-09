@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Heart, LibraryBig, Search, SlidersHorizontal, X } from "lucide-react";
+import { Heart, LibraryBig, Search, SlidersHorizontal, X } from "@/lib/icons";
 import { ButtonCard } from "@/components/tapdeck/button-card";
 import { PageHeader } from "@/components/tapdeck/page-header";
 import { Input } from "@/components/ui/input";

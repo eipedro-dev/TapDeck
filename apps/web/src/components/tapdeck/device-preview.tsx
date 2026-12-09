@@ -1,5 +1,5 @@
 import { useState, type DragEvent } from "react";
-import { Move, Trash2 } from "lucide-react";
+import { Move, Trash2 } from "@/lib/icons";
 import type { DeckPage } from "@/lib/deck-data";
 import { DeckButton, EmptySlot } from "./deck-button";
 import { cn } from "@/lib/utils";

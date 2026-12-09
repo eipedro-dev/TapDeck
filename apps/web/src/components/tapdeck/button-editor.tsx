@@ -1,6 +1,14 @@
-import { Copy, Trash2 } from "lucide-react";
-import type { DeckItem } from "@/lib/deck-data";
-import { ACTION_TYPES, type ActionType } from "@/lib/deck-data";
+import { Copy, Trash2 } from "@/lib/icons";
+import {
+  ACTION_TYPES,
+  hasLowLabelContrast,
+  isBackgroundLocked,
+  LABEL_COLOR_OPTIONS,
+  LABEL_COLORS,
+  resolveLabelColor,
+  type ActionType,
+  type DeckItem,
+} from "@/lib/deck-data";
 import { cn } from "@/lib/utils";
 import { DeckIcon, ICON_CHOICES } from "./deck-icon";
 import { DeckButton } from "./deck-button";
@@ -47,6 +55,8 @@ export function ButtonFields({
   onChange: (updates: Partial<DeckItem>) => void;
   idPrefix?: string;
 }) {
+  const locked = isBackgroundLocked(item);
+  const labelColor = resolveLabelColor(item);
   return (
     <div className="space-y-5">
       <div className="space-y-2">
@@ -80,9 +90,18 @@ export function ButtonFields({
             </button>
           ))}
         </div>
+        {locked && (
+          <p className="text-[10px] leading-relaxed text-muted-foreground/70">
+            Escolher outro ícone remove o logotipo oficial e libera a cor de fundo.
+          </p>
+        )}
       </div>
 
-      <div className="space-y-2">
+      <fieldset
+        disabled={locked}
+        aria-describedby={locked ? `${idPrefix}-bg-locked` : undefined}
+        className={cn("m-0 min-w-0 space-y-2 border-0 p-0", locked && "opacity-50")}
+      >
         <div className="flex items-center justify-between">
           <Label className="text-xs text-muted-foreground">Cor de fundo</Label>
           <button
@@ -125,6 +144,44 @@ export function ButtonFields({
             </span>
           </label>
         </div>
+      </fieldset>
+      {locked && (
+        <p
+          id={`${idPrefix}-bg-locked`}
+          className="-mt-3 text-[10px] leading-relaxed text-muted-foreground/70"
+        >
+          Fundo fixo: preserva a identidade visual do logotipo oficial deste botão.
+        </p>
+      )}
+
+      <div className="space-y-2">
+        <Label className="text-xs text-muted-foreground">Cor do nome</Label>
+        <div role="group" aria-label="Cor do nome do botão" className="grid grid-cols-2 gap-2">
+          {LABEL_COLOR_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={labelColor === option.value}
+              onClick={() => onChange({ labelColor: option.value })}
+              className={cn(
+                "flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-background text-xs text-muted-foreground transition hover:border-muted-foreground hover:text-foreground",
+                labelColor === option.value && "border-primary bg-orange-soft text-foreground",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className="h-3.5 w-3.5 rounded-full border border-border"
+                style={{ backgroundColor: LABEL_COLORS[option.value] }}
+              />
+              {option.label}
+            </button>
+          ))}
+        </div>
+        {hasLowLabelContrast(item) && (
+          <p role="status" className="text-[10px] leading-relaxed text-warning">
+            Contraste baixo com este fundo. Experimente a outra cor para o nome ficar legível.
+          </p>
+        )}
       </div>
 
       <div className="space-y-2">

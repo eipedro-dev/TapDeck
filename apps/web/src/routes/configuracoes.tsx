@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BellRing, Download, MonitorCog, Save, Settings2, Smartphone, Volume2 } from "lucide-react";
+import { BellRing, Download, MonitorCog, Save, Settings2, Smartphone, Volume2 } from "@/lib/icons";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/tapdeck/page-header";
 import { Button } from "@/components/ui/button";
