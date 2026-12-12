@@ -41,6 +41,11 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         <p className="mt-3 text-sm text-muted-foreground">
           Tente carregar novamente. Suas configurações locais continuam salvas.
         </p>
+        {import.meta.env.DEV && (
+          <pre className="mt-4 max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-black/40 p-3 text-left text-xs">
+            {error instanceof Error ? error.message : String(error)}
+          </pre>
+        )}
         <button
           onClick={() => {
             router.invalidate();

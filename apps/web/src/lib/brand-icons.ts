@@ -24,7 +24,7 @@ export const BRAND_ICONS: Record<string, BrandIcon> = {
   visualstudiocode: { group: "apps" },
   github: { group: "apps" },
   docker: { group: "apps" },
-  microsoftword: { group: "apps" },
+  microsoftword: { group: "apps"},
   microsoftexcel: { group: "apps" },
   microsoftpowerpoint: { group: "apps" },
   steam: { group: "games" },

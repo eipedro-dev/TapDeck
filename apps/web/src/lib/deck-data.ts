@@ -101,16 +101,6 @@ export const LIBRARY: DeckItem[] = [
     { brand: "googlechrome" },
   ),
   template(
-  "valorant",
-  "VALORANT",
-  "Abrir o VALORANT",
-  "Jogos e streaming",
-  "Gamepad2",
-  "Abrir aplicativo",
-  "RiotClientServices.exe",
-  { brand: "valorant" },
-),
-  template(
     "spotify",
     "Spotify",
     "Abrir sua música e playlists",
