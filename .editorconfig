@@ -10,3 +10,7 @@ trim_trailing_whitespace = true
 
 [*.md]
 trim_trailing_whitespace = false
+
+# Sem BOM, o Windows PowerShell 5.1 lê os acentos errado.
+[*.ps1]
+charset = utf-8-bom
