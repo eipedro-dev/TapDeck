@@ -45,6 +45,15 @@ describe('PageSchema', () => {
     expect(result.success).toBe(false);
   });
 
+  it('accepts an optional gradient flag', () => {
+    expect(PageSchema.safeParse(page({ buttons: [button({ gradient: true })] })).success).toBe(
+      true,
+    );
+    expect(PageSchema.safeParse(page({ buttons: [button({ gradient: 'yes' })] })).success).toBe(
+      false,
+    );
+  });
+
   it('validates colors and labels', () => {
     expect(PageSchema.safeParse(page({ buttons: [button({ color: 'red' })] })).success).toBe(false);
     expect(PageSchema.safeParse(page({ buttons: [button({ label: '  ' })] })).success).toBe(false);

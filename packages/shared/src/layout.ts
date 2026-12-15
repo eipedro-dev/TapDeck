@@ -31,6 +31,8 @@ export const ButtonBase = z.object({
   label: z.string().trim().min(1).max(24),
   icon: IconRef,
   color: HexColor,
+  /** Usa o gradiente de marca como fundo no lugar de `color` (DESIGN §2.2). */
+  gradient: z.boolean().optional(),
   action: ActionSchema,
   libraryKey: z.string().max(64).optional(),
 });
