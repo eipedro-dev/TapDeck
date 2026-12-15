@@ -76,7 +76,7 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
 - [ ] **T1.12 (P0) Shell do mobile** — expo-router, fontes, tokens, tema escuro, barra de status e modo imersivo, paisagem.
   - Feito: rotas, fontes, tokens, tema escuro, barra de status oculta e paisagem travada. Falta: modo imersivo (ocultar a barra de navegação do Android).
 - [ ] **T1.13 (P0) Pareamento** (RF-M01) — permissão de câmera, leitura de QR, estados de erro (QR inválido, expirado, sem servidor).
-  - Feito (simulado): tela de conexão, "Escanear QR Code" sem câmera e código de pareamento manual (RF-M12), com erros de código inválido e expirado. Falta: câmera, permissão, erro "sem servidor" e Maestro.
+  - Feito: câmera, permissão negada e os erros de QR inválido, expirado, versão incompatível e "sem servidor", com testes de scanner simulado. O código manual (RF-M12) só aparece no modo demonstração. Falta: conferir a leitura no A10 e Maestro.
   - T: componente com scanner simulado; Maestro com `MockApi`.
 - [X] **T1.14 (P0) Painel** (RF-M02, RF-M03) — grade com ícone/imagem/cor/rótulo, pager de páginas, indicador de página com gradiente.
 - [ ] **T1.15 (P0) `DeckButton` e estados** (RF-M04, RF-M05, RF-M09) — `idle`, `pressed`, `executing`, `success`, `error`, `disabled`; animações com Reanimated; vibração opcional.
@@ -101,6 +101,7 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
 ## Fase 2 — Server
 
 - [ ] **T2.1 (P0) Núcleo Nest** — config (`TAPDECK_*`), pino com redaction, `/health`, pipe de validação zod, filtro de erros `{code, message}`.
+  - Feito: config, `/health`, validação e filtro de erros. Falta: pino com redaction (hoje é o logger do Nest, e nenhum segredo é registrado).
 - [ ] **T2.2 (P0) Banco** (RF-S01) — Drizzle + better-sqlite3, migrations iniciais (ARCHITECTURE §5.2), WAL e FK ligados, seed da biblioteca, repositórios.
   - T: integração com SQLite temporário.
 - [ ] **T2.3 (P0) Auth admin** (RF-W01/02) — `POST /setup/pin` só em loopback e só uma vez; login com scrypt; sessão em cookie HttpOnly/SameSite=Strict; bloqueio progressivo.
@@ -109,13 +110,17 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
   - T: integração (CRUD, revisão sobe, ação inválida rejeitada).
 - [ ] **T2.5 (P0) Assets** — upload multipart, valida magic bytes e tamanho, guarda por sha256, entrega com cache e `nosniff`.
 - [ ] **T2.6 (P0) Pareamento e dispositivos** (RF-W08, RF-S04) — sessão de pareamento (128 bits, 2 min, uso único), claim com rate limit, token 256 bits guardado como SHA-256, listar/renomear/revogar.
+  - Feito: sessão, claim com limite, token guardado só como hash e QR no terminal do PC. Falta: `POST /pairing` para a web, listar, renomear e revogar. Os aparelhos ficam em `devices.json` até a T2.2.
   - T: código expirado/reusado falha; token revogado perde acesso na hora.
 - [ ] **T2.7 (P0) Tempo real** — namespaces `/device` e `/admin`; handshake com token + `protocolVersion`; `layout:changed`; presença; `button:press` com ack, idempotência por `requestId`, cooldown e rate limit.
+  - Feito: `/device` completo para o toque (handshake, ack, idempotência, cooldown e limite). Falta: `/admin`, presença e `layout:changed`, que só faz sentido com o layout editável (T2.4).
   - T: integração com `socket.io-client` (auth inválida, reuso de `requestId`, versão incompatível).
 - [ ] **T2.8 (P0) `PlatformAdapter` e executores** (RF-S03) — interface, `FakePlatformAdapter`, `WindowsPlatformAdapter` (conforme resultado do S1), executores `media`, `system`, `hotkey`, `open_app`, `open_url`; `ActionDispatcher` único.
+  - Feito: todo o código e os testes. No Windows real, só volume +/− foi conferido. Falta: conferir as outras ações (T3.6).
   - CA: nenhuma string de shell; `spawn` com array e `shell: false`.
   - T: unitário com Fake para as 24 ações; testes negativos (URL `file:`, protocolo fora da allowlist, `.bat`).
 - [ ] **T2.9 (P0) Rede** (RF-S07, RF-S08) — middleware de IP privado/loopback, listagem de interfaces para o QR, servir o build da web, `scripts/windows-firewall.ps1` (perfil Privado).
+  - Feito: filtro de IP (HTTP e WebSocket), escolha da interface para o QR e o script de firewall. Falta: servir o build da web.
   - T: IP público recusado; interface escolhida aparece no QR.
 - [ ] **T2.10 (P1) Atividade** (RF-S06) — `action_logs` + `GET /activity` + `activity:new`; retenção de 30 dias.
 - [ ] **T2.11 (P0) Qualidade do server** — testes de integração de ponta a ponta com adapter falso; cobertura ≥ 85%.
@@ -127,7 +132,9 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
 - [ ] **T3.1 (P0) Clientes reais** — `HttpApi` e cliente Socket.IO implementando `TapdeckApi`; troca por variável de ambiente (`mock` ↔ `real`).
 - [ ] **T3.2 (P0) Web ↔ server real** — setup/login, editor, biblioteca, dispositivos, atividade.
 - [ ] **T3.3 (P0) Mobile ↔ server real** — pareamento por QR, `button:press` com ack e estados, layout em tempo real (RF-M08).
+  - Feito: pareamento, toque com ack e layout vindo do servidor; o app já ouve `layout:changed`. Falta: estados do botão (T1.15), o servidor avisar mudanças (T2.7) e testar no A10.
 - [ ] **T3.4 (P0) Reconexão e offline** — backoff com jitter, retomada, estados corretos, cache consistente com `revision`.
+  - Feito: backoff com jitter, retomada e volta à conexão se o token for recusado. Falta: cache (T1.18) e o cenário "PC reinicia" automatizado; ele foi conferido à mão, com o app no navegador.
   - T: cenário "PC reinicia" automatizado com server de teste.
 - [ ] **T3.5 (P0) E2E completo** — Playwright (web + server real + adapter falso) e Maestro (mobile contra server de teste): parear → editar na web → ver no celular → tocar → ver na Atividade.
 - [ ] **T3.6 (P0) Checklist manual no Windows real** — `docs/manual-test-checklist.md` com os 24 botões, janela elevada, hibernação, Game Bar, firewall.
