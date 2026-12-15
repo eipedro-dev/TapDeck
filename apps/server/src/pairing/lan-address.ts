@@ -1,0 +1,18 @@
+import { networkInterfaces } from 'node:os';
+import { isPrivateAddress } from '../common/private-network';
+
+// Redes de máquinas virtuais, contêineres e VPNs: o celular não as alcança.
+const VIRTUAL =
+  /vEthernet|WSL|Docker|Hyper-V|VirtualBox|VMware|Tailscale|ZeroTier|^(br-|veth)/i;
+
+/** IPs da rede local que o celular pode alcançar, na ordem do sistema. */
+export function lanAddresses(interfaces = networkInterfaces()): string[] {
+  return Object.entries(interfaces)
+    .filter(([name]) => !VIRTUAL.test(name))
+    .flatMap(([, addresses]) => addresses ?? [])
+    .filter(
+      ({ family, internal, address }) =>
+        family === 'IPv4' && !internal && isPrivateAddress(address),
+    )
+    .map(({ address }) => address);
+}
