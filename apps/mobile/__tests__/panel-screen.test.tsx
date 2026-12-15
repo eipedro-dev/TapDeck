@@ -125,6 +125,16 @@ it('tells the user when the action fails', async () => {
   expect(await screen.findByText('Não foi possível executar. Tente de novo.')).toBeTruthy();
 });
 
+it('does not call a press ignored for being too fast a failure', async () => {
+  const { service } = await renderPanel(makeService('connected'));
+  service.press.mockResolvedValueOnce({ ok: false, errorCode: 'RATE_LIMITED', durationMs: 0 });
+  await layoutPager();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Botão 1' }));
+
+  expect(screen.getByText('Pronto para enviar comandos')).toBeTruthy();
+});
+
 it('offers a retry when the layout fails to load', async () => {
   const context = makeService('connected');
   context.service.getLayout.mockRejectedValueOnce(new Error('timeout'));

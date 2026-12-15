@@ -1,8 +1,8 @@
 import { colors, radius, space } from '@tapdeck/design-tokens';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
-import AlertCircle from 'reicon-react-native/icons/AlertCircle';
+import { StyleSheet, Text, TextInput } from 'react-native';
 import { AppButton } from '../../components/app-button';
+import { ErrorMessage } from '../../components/error-message';
 import { strings } from '../../i18n/pt-br';
 import { MIN_TOUCH_SIZE, typography } from '../../theme';
 
@@ -43,12 +43,7 @@ export function PairingCodeForm({
         maxLength={CODE_LENGTH}
         style={[styles.input, error !== null && styles.inputError]}
       />
-      {error !== null && (
-        <View accessibilityRole="alert" style={styles.error}>
-          <AlertCircle size={16} color={colors.white} />
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      )}
+      {error !== null && <ErrorMessage>{error}</ErrorMessage>}
       <AppButton variant="secondary" label={text.submit} disabled={busy} onPress={submit} />
     </>
   );
@@ -68,6 +63,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
   inputError: { borderColor: colors.error },
-  error: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  errorText: { ...typography.secondary, flex: 1, color: colors.white },
 });

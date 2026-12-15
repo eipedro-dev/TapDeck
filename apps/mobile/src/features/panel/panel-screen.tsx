@@ -1,5 +1,5 @@
 import { colors, space } from '@tapdeck/design-tokens';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, Vibration, View } from 'react-native';
 import Settings2 from 'reicon-react-native/icons/Settings2';
@@ -40,12 +40,16 @@ export function PanelScreen() {
     (buttonId: string) => {
       if (vibration) Vibration.vibrate(VIBRATION_MS);
       service.press(buttonId).then(
-        (result) => setPressFailed(!result.ok),
+        // Toque rápido demais é ignorado pelo servidor: não é uma falha.
+        (result) => setPressFailed(!result.ok && result.errorCode !== 'RATE_LIMITED'),
         () => setPressFailed(true),
       );
     },
     [service, vibration],
   );
+
+  // Computador esquecido ou token recusado pelo servidor.
+  if (service.getServerName() === null) return <Redirect href="/pair" />;
 
   const message = pressFailed ? strings.panel.pressError : strings.panel.ready;
 

@@ -23,9 +23,8 @@ export function SettingsScreen() {
 
   const forget = () => {
     service.forget();
-    // Fecha o painel antes, para "voltar" não levar a um PC já esquecido.
-    if (router.canDismiss()) router.dismissAll();
-    router.replace('/pair');
+    // Sem PC pareado, o próprio painel leva para a tela de conexão.
+    router.dismissTo('/panel');
   };
 
   const confirmForget = () =>
@@ -45,7 +44,7 @@ export function SettingsScreen() {
             onPress={() => router.dismissTo('/panel')}
           />
           <Text style={styles.version}>
-            {text.version(Constants.expoConfig?.version ?? '0.0.0')}
+            {text.version(Constants.expoConfig?.version ?? '0.0.0', service.demo)}
           </Text>
         </>
       }

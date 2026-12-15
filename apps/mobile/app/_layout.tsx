@@ -8,10 +8,14 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { DeckProvider } from '../src/core/deck-provider';
 import { SettingsProvider } from '../src/core/settings-provider';
+import { createSocketDeckService } from '../src/core/socket-deck-service';
 import { createMockDeckService } from '../src/mocks/mock-deck-service';
 
-// Único ponto que conhece o mock: o cliente Socket.IO entra aqui.
-const deckService = createMockDeckService();
+// Único ponto que escolhe o serviço. Com EXPO_PUBLIC_TAPDECK_MOCK=1, o app roda sem PC.
+const deckService =
+  process.env.EXPO_PUBLIC_TAPDECK_MOCK === '1'
+    ? createMockDeckService()
+    : createSocketDeckService();
 
 void SplashScreen.preventAutoHideAsync();
 
