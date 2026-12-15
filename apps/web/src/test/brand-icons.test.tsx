@@ -1,14 +1,24 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fireEvent, render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DeckIcon } from "@/components/tapdeck/deck-icon";
 import { BRAND_ICONS, brandIconSrc } from "@/lib/brand-icons";
 import { LIBRARY } from "@/lib/deck-data";
 
 const publicFile = (src: string) => path.resolve(process.cwd(), "public", `.${src}`);
 
+// Marca fictícia: hoje nenhuma marca real está pendente.
+const PENDING_BRAND = "test-pending-brand";
+
 describe("local brand icons", () => {
+  beforeEach(() => {
+    BRAND_ICONS[PENDING_BRAND] = { group: "apps", pending: true };
+  });
+  afterEach(() => {
+    delete BRAND_ICONS[PENDING_BRAND];
+  });
+
   it("registers every brand used by the library", () => {
     for (const item of LIBRARY) {
       if (item.brand) expect(BRAND_ICONS[item.brand], item.templateId).toBeDefined();
@@ -26,14 +36,16 @@ describe("local brand icons", () => {
       const svg = readFileSync(publicFile(src), "utf8");
       expect(svg.trimStart().startsWith("<svg"), brand).toBe(true);
       expect(svg, brand).toContain("viewBox=");
-      expect(svg, brand).not.toMatch(/<script|href=|https?:\/\/(?!www\.w3\.org)/);
+      expect(svg, brand).not.toMatch(/<script|https?:\/\/(?!www\.w3\.org)/);
+      // href só pode apontar para o próprio arquivo (#id) ou para uma imagem embutida.
+      expect(svg, brand).not.toMatch(/href=(?!["'](?:#|data:image\/))/);
     }
   });
 
   it("builds local paths grouped by apps and games, and none for pending or unknown brands", () => {
     expect(brandIconSrc("googlechrome")).toBe("/assets/icons/apps/googlechrome.svg");
     expect(brandIconSrc("steam")).toBe("/assets/icons/games/steam.svg");
-    expect(brandIconSrc("microsoftword")).toBeUndefined();
+    expect(brandIconSrc(PENDING_BRAND)).toBeUndefined();
     expect(brandIconSrc("not-a-brand")).toBeUndefined();
     expect(brandIconSrc(undefined)).toBeUndefined();
   });
@@ -58,7 +70,7 @@ describe("local brand icons", () => {
 
   it("uses the generic icon (no request) while a brand file is pending", () => {
     const { container } = render(
-      <DeckIcon item={{ icon: "FileText", brand: "microsoftword", name: "Word" }} />,
+      <DeckIcon item={{ icon: "FileText", brand: PENDING_BRAND, name: "Word" }} />,
     );
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("svg[aria-hidden='true']")).not.toBeNull();

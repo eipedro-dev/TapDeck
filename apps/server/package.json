@@ -1,7 +1,6 @@
 {
   "name": "@tapdeck/server",
   "version": "0.0.1",
-  "typecheck": "tsc --noEmit",
   "description": "",
   "author": "",
   "private": true,
@@ -14,6 +13,7 @@
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
+    "typecheck": "tsc --noEmit",
     "lint": "oxlint --type-aware src/ test/",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "test:watch": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --watch",

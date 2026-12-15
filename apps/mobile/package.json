@@ -1,7 +1,5 @@
 {
   "name": "@tapdeck/mobile",
-  "typecheck": "tsc --noEmit",
-  "test": "jest",
   "jest": {
     "preset": "jest-expo"
   },
@@ -30,7 +28,9 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "test": "jest"
   },
   "private": true
 }

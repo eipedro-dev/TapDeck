@@ -102,22 +102,22 @@ As funcionalidades abaixo estão especificadas na documentação ([`docs/PRD.md`
 > [!NOTE]
 > Os screenshots e gravações de tela oficiais serão adicionados aqui assim que a integração ponta a ponta entre a central web, o servidor e o aplicativo mobile estiver concluída.
 
-| Central Web (`apps/web`) | Painel Mobile (`apps/mobile`) |
-| :---: | :---: |
-| *Espaço reservado para captura de tela do construtor de deck e biblioteca* | *Espaço reservado para captura de tela da grade de botões no Android* |
+|                          Central Web (`apps/web`)                          |                     Painel Mobile (`apps/mobile`)                     |
+| :------------------------------------------------------------------------: | :-------------------------------------------------------------------: |
+| _Espaço reservado para captura de tela do construtor de deck e biblioteca_ | _Espaço reservado para captura de tela da grade de botões no Android_ |
 
 ---
 
 ## Tecnologias utilizadas
 
-| Camada | Pacote / Pasta | Principais tecnologias |
-| :--- | :--- | :--- |
-| **Monorepo & Tooling** | Raiz / `packages/config` | `pnpm` workspaces (`pnpm@12.25.1`), TypeScript, ESLint, Prettier, Husky, `lint-staged`, `commitlint` |
-| **Central Web** | `apps/web` | React 19, Vite 8, Tailwind CSS v4, TanStack Router, TanStack Query, Radix UI, Lucide React, Reicon (`reicon-react`), Zod |
-| **App Mobile** | `apps/mobile` | Expo (`~58`), React Native (`0.88`), React 19, React Native Reanimated, `expo-camera`, `socket.io-client` |
-| **Servidor Windows** | `apps/server` | Node.js 22+, NestJS 12, Express (`@nestjs/platform-express`), `oxlint` *(planejado: SQLite, Drizzle ORM, Socket.IO)* |
-| **Contratos** | `packages/shared` | TypeScript, Zod (`zod@4`), `tsup`, Vitest |
-| **Design Tokens** | `packages/design-tokens` | TypeScript, CSS Custom Properties, `tsup`, Vitest |
+| Camada                 | Pacote / Pasta           | Principais tecnologias                                                                                                   |
+| :--------------------- | :----------------------- | :----------------------------------------------------------------------------------------------------------------------- |
+| **Monorepo & Tooling** | Raiz / `packages/config` | `pnpm` workspaces (`pnpm@12.25.1`), TypeScript, ESLint, Prettier, Husky, `lint-staged`, `commitlint`                     |
+| **Central Web**        | `apps/web`               | React 19, Vite 8, Tailwind CSS v4, TanStack Router, TanStack Query, Radix UI, Lucide React, Reicon (`reicon-react`), Zod |
+| **App Mobile**         | `apps/mobile`            | Expo (`~58`), React Native (`0.88`), React 19, React Native Reanimated, `expo-camera`, `socket.io-client`                |
+| **Servidor Windows**   | `apps/server`            | Node.js 22+, NestJS 12, Express (`@nestjs/platform-express`), `oxlint` _(planejado: SQLite, Drizzle ORM, Socket.IO)_     |
+| **Contratos**          | `packages/shared`        | TypeScript, Zod (`zod@4`), `tsup`, Vitest                                                                                |
+| **Design Tokens**      | `packages/design-tokens` | TypeScript, CSS Custom Properties, `tsup`, Vitest                                                                        |
 
 ---
 
@@ -150,6 +150,7 @@ flowchart LR
 > **Estado atual:** `apps/web` opera com estado local em memória/navegador, `apps/mobile` executa a tela de spike de rede/QR/grade e `apps/server` está em estágio inicial (scaffold NestJS). A integração completa via API REST e Socket.IO faz parte das Fases 2 e 3 em [`docs/TASKS.md`](docs/TASKS.md).
 
 Documentação complementar de arquitetura:
+
 - Arquitetura detalhada e modelo de dados: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Diretrizes visuais e tokens: [`docs/DESIGN.md`](docs/DESIGN.md)
 - Resultados e estrutura dos spikes técnicos: [`docs/spikes.md`](docs/spikes.md)
@@ -187,7 +188,7 @@ TapDeck/
 │  ├─ s1-windows/               # Testes de execução de teclas/ações no Windows
 │  └─ s2-network/               # Testes de latência Socket.IO na LAN
 ├─ .npmrc                       # node-linker=hoisted para compatibilidade com Metro/Expo
-├─ .nvmrc                       # Versão recomendada do Node.js (22)
+├─ .nvmrc                       # Versão recomendada do Node.js (24)
 ├─ package.json                 # Scripts globais do monorepo
 └─ pnpm-workspace.yaml          # Definição dos workspaces (apps/* e packages/*)
 ```
@@ -197,7 +198,7 @@ TapDeck/
 ## Pré-requisitos
 
 - **Windows 10/11** (obrigatório para o servidor executar ações nativas; **não** execute o servidor dentro do WSL).
-- **Node.js `>= 22`** (consulte [`.nvmrc`](.nvmrc)).
+- **Node.js 24** (recomendado; consulte [`.nvmrc`](.nvmrc)).
 - **pnpm `12.25.1`** (habilite via `corepack enable`).
 - **Git** instalado para versionamento e hooks do Husky.
 - **Android Platform Tools (`adb`)** e smartphone Android na mesma rede Wi-Fi (opcionais para desenvolvimento e testes no dispositivo físico via Expo).
@@ -300,7 +301,7 @@ pnpm format:check
 O acompanhamento detalhado das entregas está centralizado em [`docs/TASKS.md`](docs/TASKS.md):
 
 - [x] **Fase 0 — Fundação**: monorepo `pnpm`, configurações compartilhadas, `@tapdeck/design-tokens`, `@tapdeck/shared` v0, CI no GitHub Actions, scaffold dos apps e estrutura de spikes.
-- [ ] **Fase 1 — Interfaces (`MockApi`)**: conclusão completa dos fluxos web e mobile desacoplados do servidor real *(UI web já iniciada em `apps/web`)*.
+- [ ] **Fase 1 — Interfaces (`MockApi`)**: conclusão completa dos fluxos web e mobile desacoplados do servidor real _(UI web já iniciada em `apps/web`)_.
 - [ ] **Fase 2 — Servidor Windows**: SQLite + Drizzle ORM, autenticação por PIN, CRUD de layout, assets, pareamento por QR Code, Socket.IO e `WindowsPlatformAdapter`.
 - [ ] **Fase 3 — Integração e E2E**: comunicação real entre web, mobile e server, cache offline, reconexão automática, testes Playwright/Maestro e checklist manual no Windows.
 - [ ] **Fase 4 — Qualidade, segurança e vitrine**: revisão de segurança, medição de performance no Galaxy A10, acessibilidade, scripts de inicialização/firewall e release `v0.1.0`.
