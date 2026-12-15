@@ -1,5 +1,6 @@
 export * from './actions';
 export * from './api';
+export * from './default-layout';
 export * from './errors';
 export * from './icon-registry';
 export * from './keys';

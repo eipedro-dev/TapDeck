@@ -10,7 +10,7 @@ import {
   type Page,
 } from './layout';
 import type { LibraryItem } from './library';
-import type { ButtonPressResult } from './protocol';
+import { HandshakeAuth, PairingPayload, type ButtonPressResult } from './protocol';
 
 // ---------- DTOs de entrada ----------
 
@@ -49,7 +49,22 @@ export type MoveButtonInput = z.infer<typeof MoveButtonInput>;
 export const PinInput = z.object({ pin: z.string().regex(/^\d{6,12}$/) });
 export type PinInput = z.infer<typeof PinInput>;
 
+/** Troca o código do QR por um token. É a única rota aberta a um aparelho não pareado. */
+export const PairingClaimInput = z.object({
+  code: PairingPayload.shape.code,
+  deviceName: z.string().trim().min(1).max(64),
+});
+export type PairingClaimInput = z.infer<typeof PairingClaimInput>;
+
 // ---------- DTOs de saída ----------
+
+export const PairingClaimResult = z.object({
+  deviceId: Id,
+  /** Entregue uma única vez: o servidor guarda só o hash. */
+  token: HandshakeAuth.shape.token,
+  serverName: z.string().min(1).max(64),
+});
+export type PairingClaimResult = z.infer<typeof PairingClaimResult>;
 
 export const DeviceSchema = z.object({
   id: Id,
