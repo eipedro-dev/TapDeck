@@ -1,0 +1,46 @@
+import { JetBrainsMono_400Regular } from '@expo-google-fonts/jetbrains-mono/400Regular';
+import { Jost_400Regular } from '@expo-google-fonts/jost/400Regular';
+import { Jost_600SemiBold } from '@expo-google-fonts/jost/600SemiBold';
+import { colors } from '@tapdeck/design-tokens';
+import { useFonts } from 'expo-font';
+import { SplashScreen, Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { DeckProvider } from '../src/core/deck-provider';
+import { SettingsProvider } from '../src/core/settings-provider';
+import { createMockDeckService } from '../src/mocks/mock-deck-service';
+
+// Único ponto que conhece o mock: o cliente Socket.IO entra aqui.
+const deckService = createMockDeckService();
+
+void SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Jost_400Regular,
+    Jost_600SemiBold,
+    JetBrainsMono_400Regular,
+  });
+  // Se a fonte falhar, o app abre com a do sistema.
+  const ready = fontsLoaded || fontError !== null;
+
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+
+  if (!ready) return null;
+  return (
+    <DeckProvider service={deckService}>
+      <SettingsProvider>
+        <StatusBar hidden />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            animation: 'fade',
+            contentStyle: { backgroundColor: colors.bg },
+          }}
+        />
+      </SettingsProvider>
+    </DeckProvider>
+  );
+}
