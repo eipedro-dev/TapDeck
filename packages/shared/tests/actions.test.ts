@@ -60,6 +60,24 @@ describe('ActionSchema', () => {
     expect(valid(path('C:\\Atalhos\\App.lnk'))).toBe(true);
   });
 
+  it('refuses programs that live on another machine', () => {
+    const path = (value: string) => valid({ type: 'open_app', target: { kind: 'path', value } });
+    for (const value of [
+      '\\\\other-pc\\share\\a.exe',
+      '//other-pc/share/a.exe',
+      '\\/other-pc\\a.lnk',
+      '\\\\?\\UNC\\other-pc\\share\\a.exe',
+      'file://other-pc/a.lnk',
+      'https://evil.example/a.exe',
+      'C:\\a.txt:hidden.exe',
+    ]) {
+      expect(path(value), value).toBe(false);
+    }
+    for (const value of ['chrome.exe', 'D:\\Jogos\\a.exe', 'C:/Apps/a.lnk']) {
+      expect(path(value), value).toBe(true);
+    }
+  });
+
   it('allows only allowlisted protocols', () => {
     expect(valid({ type: 'open_app', target: { kind: 'protocol', value: 'ms-settings:' } })).toBe(
       true,

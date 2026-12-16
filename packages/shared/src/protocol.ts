@@ -4,7 +4,15 @@ import { Id } from './layout';
 
 export const PROTOCOL_VERSION = 1;
 
-export const NAMESPACES = { device: '/device', admin: '/admin' } as const;
+export const NAMESPACES = {
+  /** Celular → PC, pelo Wi-Fi. */
+  device: '/device',
+  admin: '/admin',
+  /** Navegador → nuvem. */
+  web: '/web',
+  /** PC → nuvem. */
+  pc: '/pc',
+} as const;
 
 export const EVENTS = {
   buttonPress: 'button:press',
@@ -12,6 +20,14 @@ export const EVENTS = {
   devicePresence: 'device:presence',
   activityNew: 'activity:new',
   serverHello: 'server:hello',
+  pcPresence: 'pc:presence',
+  /**
+   * O único aviso da nuvem para o PC: "há novidade, busque de novo". Não leva dados nem comandos, e
+   * a nuvem não tem como mandar o PC executar nada.
+   */
+  syncChanged: 'sync:changed',
+  pcStatus: 'pc:status',
+  pcDevices: 'pc:devices',
 } as const;
 
 export const PAIRING_TTL_MS = 120_000;
@@ -46,6 +62,13 @@ export const DevicePresence = z.object({
   lastSeenAt: z.number().int().nullable(),
 });
 export type DevicePresence = z.infer<typeof DevicePresence>;
+
+export const PcPresence = z.object({
+  pcId: Id,
+  online: z.boolean(),
+  lastSeenAt: z.number().int().nullable(),
+});
+export type PcPresence = z.infer<typeof PcPresence>;
 
 export const ServerHello = z.object({
   serverName: z.string().max(64),

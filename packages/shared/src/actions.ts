@@ -32,6 +32,9 @@ export const AppTarget = z.discriminatedUnion('kind', [
         .max(260)
         // eslint-disable-next-line no-control-regex -- bloqueia caracteres de controle de propósito
         .regex(/^[^\x00-\x1f"<>|]+$/)
+        // Só neste PC: um caminho de rede (`\\outro-pc\x.exe`) ou um endereço (`file://...`)
+        // abriria um programa que está em outra máquina.
+        .regex(/^(?![\\/]{2})([A-Za-z]:)?[^:]+$/)
         .regex(/\.(exe|lnk)$/i),
     })
     .strict(),
