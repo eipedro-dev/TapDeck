@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Logotipos vêm de arquivos locais (`public/assets/icons`, veja brand-icons.ts); os demais ícones,
- * do Reicon. Se o arquivo falhar ou a chave for desconhecida, usa o ícone padrão.
+ * do Reicon. O traço é o original, sem `strokeWidth`, para ficar igual ao do celular. Se o arquivo
+ * falhar ou a chave for desconhecida, usa o ícone padrão.
  */
 export function DeckIcon({ icon, className }: { icon: IconRef; className?: string }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
@@ -34,5 +35,5 @@ export function DeckIcon({ icon, className }: { icon: IconRef; className?: strin
   }
 
   const Icon = GLYPH_ICONS[isGlyphIconKey(key) ? key : DEFAULT_ICON_KEY];
-  return <Icon aria-hidden="true" className={cn("h-7 w-7", className)} strokeWidth={1.7} />;
+  return <Icon aria-hidden="true" className={cn("h-7 w-7", className)} />;
 }

@@ -274,7 +274,7 @@ Pronto: o que você mudar em **Meu Deck** aparece no celular na hora.
 
 **Esqueceu o PIN?** Pare o servidor, rode `pnpm reset:pin` e crie outro ao abrir a central.
 
-**Trocou um logotipo?** Eles ficam em `apps/web/public/assets/icons`. Depois de trocar, rode `pnpm build:brand-icons` para atualizar os do celular.
+**Atualizou o código ou trocou um logotipo?** Pare os dois comandos acima com `Ctrl+C`, rode-os de novo e reabra o aplicativo no celular. Enquanto isso não é feito, o celular continua com a versão antiga. Os logotipos ficam em `apps/web/public/assets/icons`, e o `pnpm dev:mobile` gera os do celular a partir deles.
 
 **O celular não encontra o PC?** Confira se a rede está como _Privada_ no Windows e libere a porta, em um PowerShell aberto como administrador:
 

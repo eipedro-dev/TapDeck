@@ -2,7 +2,7 @@ import type { BrandIconKey } from "@tapdeck/shared";
 
 /**
  * Logotipos dos botões. Os arquivos ficam em `public/assets/icons/<grupo>/<chave>.<svg|webp>` e
- * são a fonte também do celular: trocou algum? Rode `pnpm build:brand-icons`.
+ * são a fonte também do celular: trocou algum? Reinicie o `pnpm dev:mobile`.
  */
 export interface BrandIcon {
   group: "apps" | "games";

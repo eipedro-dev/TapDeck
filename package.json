@@ -11,7 +11,7 @@
     "prepare": "husky",
     "doctor": "node scripts/doctor.mjs",
     "dev:web": "pnpm --filter @tapdeck/web dev",
-    "dev:mobile": "pnpm --filter @tapdeck/mobile start",
+    "dev:mobile": "pnpm build:packages && pnpm build:brand-icons && pnpm --filter @tapdeck/mobile start",
     "dev:server": "pnpm --filter @tapdeck/server start:dev",
     "start:server": "pnpm build:packages && pnpm --filter @tapdeck/web build && pnpm --filter @tapdeck/server build && pnpm --filter @tapdeck/server start:prod",
     "reset:pin": "pnpm build:packages && pnpm --filter @tapdeck/server reset:pin",
