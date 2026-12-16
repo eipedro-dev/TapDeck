@@ -330,6 +330,9 @@ importers:
       '@nestjs/websockets':
         specifier: ^12.6.3
         version: 12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.6.3)(@nestjs/platform-socket.io@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@tapdeck/server-common':
+        specifier: workspace:*
+        version: link:../../packages/server-common
       '@tapdeck/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -670,6 +673,37 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.11)(jsdom@26.1.0(supports-color@8.1.1))(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+
+  packages/server-common:
+    dependencies:
+      '@nestjs/common':
+        specifier: ^12.0.1
+        version: 12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
+      '@tapdeck/shared':
+        specifier: workspace:*
+        version: link:../shared
+      reflect-metadata:
+        specifier: ^0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: ^7.8.1
+        version: 7.8.2
+    devDependencies:
+      '@tapdeck/config':
+        specifier: workspace:*
+        version: link:../config
+      '@types/express':
+        specifier: ^5.0.0
+        version: 5.0.6
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.4
+      tsup:
+        specifier: ^9.0.0
+        version: 9.0.0(jiti@2.7.0)(postcss@8.5.34)(tsx@4.23.16)(typescript@6.0.3)(yaml@2.9.1)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@24.19.4)(jsdom@26.1.0(supports-color@8.1.1))(vite@8.1.7(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
   packages/shared:
     dependencies:
@@ -11202,7 +11236,7 @@ snapshots:
     dependencies:
       '@jest/fake-timers': 29.7.0
       '@jest/types': 29.6.3
-      '@types/node': 26.6.11
+      '@types/node': 24.19.4
       jest-mock: 29.7.0
 
   '@jest/environment@30.5.2':
@@ -11227,7 +11261,7 @@ snapshots:
     dependencies:
       '@jest/types': 29.6.3
       '@sinonjs/fake-timers': 10.3.0
-      '@types/node': 26.6.11
+      '@types/node': 24.19.4
       jest-message-util: 29.7.0
       jest-mock: 29.7.0
       jest-util: 29.7.0
@@ -13140,7 +13174,7 @@ snapshots:
 
   '@types/graceful-fs@4.1.9':
     dependencies:
-      '@types/node': 26.6.11
+      '@types/node': 24.19.4
 
   '@types/http-errors@2.0.5': {}
 
@@ -13515,6 +13549,15 @@ snapshots:
       magic-string: 0.30.21
     optionalDependencies:
       vite: 8.1.7(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+
+  '@vitest/mocker@5.1.2(vite@8.1.7(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))':
+    dependencies:
+      '@jridgewell/trace-mapping': 0.3.31
+      '@vitest/spy': 5.1.2
+      estree-walker: 3.0.3
+      magic-string: 1.4.5
+    optionalDependencies:
+      vite: 8.1.7(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
 
   '@vitest/mocker@5.1.2(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))':
     dependencies:
@@ -15831,7 +15874,7 @@ snapshots:
       '@jest/environment': 29.7.0
       '@jest/fake-timers': 29.7.0
       '@jest/types': 29.6.3
-      '@types/node': 26.6.11
+      '@types/node': 24.19.4
       jest-mock: 29.7.0
       jest-util: 29.7.0
 
@@ -15881,7 +15924,7 @@ snapshots:
     dependencies:
       '@jest/types': 29.6.3
       '@types/graceful-fs': 4.1.9
-      '@types/node': 26.6.11
+      '@types/node': 24.19.4
       anymatch: 3.1.3
       fb-watchman: 2.0.4
       graceful-fs: 4.2.12
@@ -15947,7 +15990,7 @@ snapshots:
   jest-mock@29.7.0:
     dependencies:
       '@jest/types': 29.6.3
-      '@types/node': 26.6.11
+      '@types/node': 24.19.4
       jest-util: 29.7.0
 
   jest-mock@30.5.2:
@@ -18653,6 +18696,22 @@ snapshots:
       tsx: 4.23.16
       yaml: 2.9.1
 
+  vite@8.1.7(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1):
+    dependencies:
+      lightningcss: 1.33.0
+      picomatch: 4.0.7
+      postcss: 8.5.34
+      rolldown: 1.1.8
+      tinyglobby: 0.2.17
+    optionalDependencies:
+      '@types/node': 24.19.4
+      esbuild: 0.28.2
+      fsevents: 2.3.3
+      jiti: 2.7.0
+      terser: 5.51.4
+      tsx: 4.23.16
+      yaml: 2.9.1
+
   vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
@@ -18694,6 +18753,28 @@ snapshots:
     optionalDependencies:
       '@types/node': 22.20.7
       jsdom: 20.0.3(supports-color@8.1.1)
+    transitivePeerDependencies:
+      - msw
+
+  vitest@5.1.2(@types/node@24.19.4)(jsdom@26.1.0(supports-color@8.1.1))(vite@8.1.7(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)):
+    dependencies:
+      '@types/chai': 5.2.3
+      '@vitest/mocker': 5.1.2(vite@8.1.7(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      chai: 6.3.0
+      es-module-lexer: 2.3.2
+      expect-type: 1.4.0
+      magic-string: 1.4.5
+      obug: 3.0.0
+      picomatch: 4.0.7
+      std-env: 4.3.0
+      tinybench: 6.2.5
+      tinyexec: 1.4.0
+      tinyglobby: 0.2.17
+      vite: 8.1.7(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+      why-is-node-running: 3.2.1
+    optionalDependencies:
+      '@types/node': 24.19.4
+      jsdom: 26.1.0(supports-color@8.1.1)
     transitivePeerDependencies:
       - msw
 

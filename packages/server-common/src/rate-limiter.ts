@@ -1,9 +1,6 @@
 /** Limite de tentativas por chave em janela fixa, em memória. */
 export class RateLimiter {
-  private readonly windows = new Map<
-    string,
-    { count: number; endsAt: number }
-  >();
+  private readonly windows = new Map<string, { count: number; endsAt: number }>();
 
   constructor(
     private readonly limit: number,

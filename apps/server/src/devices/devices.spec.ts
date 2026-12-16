@@ -1,3 +1,4 @@
+import { hashSecret } from '@tapdeck/server-common';
 import type { DevicePresence } from '@tapdeck/shared';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -5,7 +6,6 @@ import {
   createTempDatabase,
   type TempDatabase,
 } from '../../test/temp-database';
-import { hashSecret } from '../common/secrets';
 import { DeviceRepository } from './device.repository';
 import { DevicesService } from './devices.service';
 

@@ -8,9 +8,9 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
+import { ApiException } from '@tapdeck/server-common';
 import { type AuthState, ChangePinInput, PinInput } from '@tapdeck/shared';
 import type { Request, Response } from 'express';
-import { ApiException } from '../common/api-exception';
 import { isLoopback } from '../common/private-network';
 import { AdminGuard } from './admin.guard';
 import { AuthService, type LoginSource, SESSION_TTL_MS } from './auth.service';

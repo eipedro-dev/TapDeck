@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ApiException } from '@tapdeck/server-common';
 import {
   type CreateLibraryItemInput,
   LIBRARY,
@@ -6,7 +7,6 @@ import {
   type UpdateLibraryItemInput,
 } from '@tapdeck/shared';
 import { randomUUID } from 'node:crypto';
-import { ApiException } from '../common/api-exception';
 import { LibraryRepository } from './library.repository';
 
 /** Biblioteca padrão, botões personalizados e favoritos. */

@@ -1,9 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { ApiException, createSecret, hashSecret } from '@tapdeck/server-common';
 import type { Device, DevicePresence } from '@tapdeck/shared';
 import { randomUUID } from 'node:crypto';
 import { Subject } from 'rxjs';
-import { ApiException } from '../common/api-exception';
-import { createSecret, hashSecret } from '../common/secrets';
 import { APP_CONFIG, type AppConfig } from '../config/config';
 import { DeviceRepository, type StoredDevice } from './device.repository';
 import { importLegacyDevices } from './legacy-devices';

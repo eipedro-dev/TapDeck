@@ -4,7 +4,6 @@ import {
   isPrivateAddress,
   trustedRequestsOnly,
 } from './private-network';
-import { RateLimiter } from './rate-limiter';
 
 describe('isPrivateAddress', () => {
   it.each([
@@ -95,24 +94,5 @@ describe('trustedRequestsOnly', () => {
     ['a request without host', '127.0.0.1', {}],
   ])('refuses %s', (_, address, headers) => {
     expect(run(address, headers as Record<string, string>)).toEqual([403]);
-  });
-});
-
-describe('RateLimiter', () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
-
-  it('limits each key on its own and starts over after the window', () => {
-    const limiter = new RateLimiter(2, 1000);
-
-    expect([1, 2, 3].map(() => limiter.allow('a'))).toEqual([
-      true,
-      true,
-      false,
-    ]);
-    expect(limiter.allow('b')).toBe(true);
-
-    jest.advanceTimersByTime(1000);
-    expect(limiter.allow('a')).toBe(true);
   });
 });

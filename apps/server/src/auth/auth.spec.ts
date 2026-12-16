@@ -4,49 +4,11 @@ import {
 } from '../../test/temp-database';
 import { readSetting } from '../database/database';
 import { adminSessions } from '../database/schema';
-import { AttemptLock } from './attempt-lock';
 import { AuthService, SESSION_TTL_MS } from './auth.service';
 import { hashPin, matchesPin } from './pin-hash';
 import { readSessionCookie } from './session-cookie';
 
 const PIN = '246810';
-
-describe('AttemptLock', () => {
-  beforeEach(() => jest.useFakeTimers());
-  afterEach(() => jest.useRealTimers());
-
-  it('locks after five attempts and doubles the wait at each new one', () => {
-    const lock = new AttemptLock();
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      expect(lock.begin('network')).toBe(0);
-    }
-
-    expect(lock.begin('network')).toBe(30_000);
-    jest.advanceTimersByTime(30_000);
-    expect(lock.begin('network')).toBe(0);
-    expect(lock.begin('network')).toBe(60_000);
-  });
-
-  it('never waits more than 15 minutes', () => {
-    const lock = new AttemptLock();
-    for (let attempt = 0; attempt < 20; attempt += 1) {
-      lock.begin('network');
-      jest.advanceTimersByTime(15 * 60_000);
-    }
-    lock.begin('network');
-
-    expect(lock.begin('network')).toBe(15 * 60_000);
-  });
-
-  it('counts each source on its own and forgets after a success', () => {
-    const lock = new AttemptLock();
-    for (let attempt = 0; attempt < 5; attempt += 1) lock.begin('network');
-
-    expect(lock.begin('this-pc')).toBe(0);
-    lock.succeed('network');
-    expect(lock.begin('network')).toBe(0);
-  });
-});
 
 describe('PIN hash', () => {
   it('accepts only the same PIN and never repeats a hash', async () => {

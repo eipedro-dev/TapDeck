@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { ApiException } from '@tapdeck/server-common';
 import {
   type Button,
   type CreateButtonInput,
@@ -12,7 +13,6 @@ import {
 } from '@tapdeck/shared';
 import { randomUUID } from 'node:crypto';
 import { Subject } from 'rxjs';
-import { ApiException } from '../common/api-exception';
 import {
   type Cell,
   LayoutRepository,

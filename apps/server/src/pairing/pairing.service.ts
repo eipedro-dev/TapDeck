@@ -1,13 +1,17 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  ApiException,
+  createSecret,
+  hashSecret,
+  matchesHash,
+} from '@tapdeck/server-common';
+import {
   buildPairingUrl,
   PAIRING_TTL_MS,
   type PairingClaimInput,
   type PairingClaimResult,
   type PairingSession,
 } from '@tapdeck/shared';
-import { ApiException } from '../common/api-exception';
-import { createSecret, hashSecret, matchesHash } from '../common/secrets';
 import { APP_CONFIG, type AppConfig, serverName } from '../config/config';
 import { DevicesService } from '../devices/devices.service';
 import { announcedHosts } from './lan-address';

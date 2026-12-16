@@ -6,14 +6,13 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { ApiException, RateLimiter } from '@tapdeck/server-common';
 import {
   PairingClaimInput,
   type PairingClaimResult,
   type PairingSession,
 } from '@tapdeck/shared';
 import { AdminGuard } from '../auth/admin.guard';
-import { ApiException } from '../common/api-exception';
-import { RateLimiter } from '../common/rate-limiter';
 import { PairingService } from './pairing.service';
 
 const CLAIM_LIMIT = 10;

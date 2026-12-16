@@ -1,9 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
+import {
+  ApiException,
+  AttemptLock,
+  createSecret,
+  hashSecret,
+} from '@tapdeck/server-common';
 import type { ChangePinInput } from '@tapdeck/shared';
 import { and, eq, gt, lte } from 'drizzle-orm';
 import { Subject } from 'rxjs';
-import { ApiException } from '../common/api-exception';
-import { createSecret, hashSecret } from '../common/secrets';
 import {
   type AppDatabase,
   DATABASE,
@@ -11,7 +15,6 @@ import {
   writeSetting,
 } from '../database/database';
 import { adminSessions, settings } from '../database/schema';
-import { AttemptLock } from './attempt-lock';
 import { hashPin, matchesPin } from './pin-hash';
 
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60_000;

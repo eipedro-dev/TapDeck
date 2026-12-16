@@ -4,9 +4,9 @@ import {
   Injectable,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { ApiException } from '@tapdeck/server-common';
 import { AuthService } from '../auth/auth.service';
 import { readSessionCookie } from '../auth/session-cookie';
-import { ApiException } from '../common/api-exception';
 import { DevicesService } from './devices.service';
 
 /** Aceita a sessão da web ou `Authorization: Bearer <token>` de um aparelho pareado. */

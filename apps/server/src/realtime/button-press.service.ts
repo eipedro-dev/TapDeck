@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { RateLimiter } from '@tapdeck/server-common';
 import {
   BUTTON_COOLDOWN_MS,
   ButtonPressPayload,
@@ -8,7 +9,6 @@ import {
 } from '@tapdeck/shared';
 import { ActionDispatcher } from '../actions/action-dispatcher';
 import { ActivityService } from '../activity/activity.service';
-import { RateLimiter } from '../common/rate-limiter';
 import { LayoutService } from '../layout/layout.service';
 
 const DEVICE_LIMIT = 10;

@@ -1,4 +1,5 @@
 import { type OnGatewayInit, WebSocketGateway } from '@nestjs/websockets';
+import { refusal } from '@tapdeck/server-common';
 import { EVENTS, type LayoutChanged, NAMESPACES } from '@tapdeck/shared';
 import type { Namespace, Socket } from 'socket.io';
 import { ActivityService } from '../activity/activity.service';
@@ -6,7 +7,6 @@ import { AuthService } from '../auth/auth.service';
 import { readSessionCookie } from '../auth/session-cookie';
 import { DevicesService } from '../devices/devices.service';
 import { LayoutService } from '../layout/layout.service';
-import { refusal } from './refusal';
 
 /** Avisos para a central web. Só envia: mudanças entram pela API. */
 @WebSocketGateway({ namespace: NAMESPACES.admin })

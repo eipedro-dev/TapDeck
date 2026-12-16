@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { ApiException } from '../common/api-exception';
+import { ApiException } from '@tapdeck/server-common';
 import { AuthService } from './auth.service';
 import { readSessionCookie } from './session-cookie';
 

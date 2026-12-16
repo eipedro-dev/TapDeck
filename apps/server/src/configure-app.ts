@@ -1,6 +1,6 @@
 import { StandardSchemaValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { ApiExceptionFilter } from './common/api-exception.filter';
+import { ApiExceptionFilter } from '@tapdeck/server-common';
 import { trustedRequestsOnly } from './common/private-network';
 import { APP_CONFIG, type AppConfig } from './config/config';
 import { PrivateNetworkAdapter } from './realtime/private-network.adapter';

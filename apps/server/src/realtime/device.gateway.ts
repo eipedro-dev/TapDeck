@@ -8,6 +8,7 @@ import {
   SubscribeMessage,
   WebSocketGateway,
 } from '@nestjs/websockets';
+import { refusal } from '@tapdeck/server-common';
 import {
   type ButtonPressResult,
   EVENTS,
@@ -24,7 +25,6 @@ import type { StoredDevice } from '../devices/device.repository';
 import { DevicesService } from '../devices/devices.service';
 import { LayoutService } from '../layout/layout.service';
 import { ButtonPressService } from './button-press.service';
-import { refusal } from './refusal';
 
 type DeviceSocket = Socket<
   DefaultEventsMap,

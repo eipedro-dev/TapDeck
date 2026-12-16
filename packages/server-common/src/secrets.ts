@@ -1,8 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 /** Segredo aleatório em base64url. */
-export const createSecret = (bytes: number): string =>
-  randomBytes(bytes).toString('base64url');
+export const createSecret = (bytes: number): string => randomBytes(bytes).toString('base64url');
 
 /** SHA-256 basta aqui: os segredos são aleatórios e longos, não senhas. */
 export const hashSecret = (secret: string): string =>
