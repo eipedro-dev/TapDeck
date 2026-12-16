@@ -18,7 +18,7 @@ import {
   listShortcuts,
   parseRegistryValue,
 } from './find-app';
-import { KeySession } from './key-session';
+import { KeySession, SCRIPT } from './key-session';
 import { virtualKey } from './virtual-keys';
 import { WindowsPlatformAdapter } from './windows-platform-adapter';
 
@@ -231,6 +231,12 @@ describe('KeySession', () => {
     children[1].stdout.write('OK\r\n');
 
     await expect(next).resolves.toBeUndefined();
+  });
+
+  it('holds the keys before releasing, for programs that poll the keyboard', () => {
+    expect(SCRIPT).toMatch(
+      /Send \$code 0[\s\S]*Start-Sleep -Milliseconds 50\b[\s\S]*Send \$code 2/,
+    );
   });
 
   it('kills a process that stops answering', async () => {
