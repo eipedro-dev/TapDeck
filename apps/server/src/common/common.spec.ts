@@ -1,9 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
-import {
-  isLoopback,
-  isPrivateAddress,
-  trustedRequestsOnly,
-} from './private-network';
+import type { NetworkInterfaceInfo } from 'node:os';
+import { lanAddresses } from './lan-address';
+import { isPrivateAddress, trustedRequestsOnly } from './private-network';
 
 describe('isPrivateAddress', () => {
   it.each([
@@ -31,10 +29,19 @@ describe('isPrivateAddress', () => {
   });
 });
 
-it('tells this PC from the rest of the local network', () => {
-  expect(isLoopback('127.0.0.1')).toBe(true);
-  expect(isLoopback('::ffff:127.0.0.1')).toBe(true);
-  expect(isLoopback('192.168.0.2')).toBe(false);
+it('announces only addresses that the phone can reach', () => {
+  const ipv4 = (address: string, internal = false) =>
+    [{ family: 'IPv4', address, internal }] as NetworkInterfaceInfo[];
+
+  expect(
+    lanAddresses({
+      'vEthernet (Default Switch)': ipv4('172.28.144.1'),
+      Loopback: ipv4('127.0.0.1', true),
+      Modem: ipv4('200.1.2.3'),
+      Ethernet: ipv4('192.168.100.6'),
+      'Wi-Fi': ipv4('192.168.100.7'),
+    }),
+  ).toEqual(['192.168.100.6', '192.168.100.7']);
 });
 
 describe('trustedRequestsOnly', () => {
@@ -59,11 +66,7 @@ describe('trustedRequestsOnly', () => {
       '192.168.0.2',
       { host, origin: `http://${host}` },
     ],
-    [
-      'the web on this PC',
-      '127.0.0.1',
-      { host: 'localhost:3737', origin: 'http://localhost:3737' },
-    ],
+    ['a program on this PC', '127.0.0.1', { host: 'localhost:3737' }],
   ])('accepts %s', (_, address, headers) => {
     expect(run(address, headers)).toBe('accepted');
   });

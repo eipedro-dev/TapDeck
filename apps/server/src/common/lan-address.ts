@@ -1,6 +1,5 @@
 import { networkInterfaces } from 'node:os';
-import { isPrivateAddress } from '../common/private-network';
-import type { AppConfig } from '../config/config';
+import { isPrivateAddress } from './private-network';
 
 // Redes de máquinas virtuais, contêineres e VPNs: o celular não as alcança.
 const VIRTUAL =
@@ -17,7 +16,3 @@ export function lanAddresses(interfaces = networkInterfaces()): string[] {
     )
     .map(({ address }) => address);
 }
-
-/** Endereços deste PC para o celular. O primeiro vai no QR. */
-export const announcedHosts = ({ host }: Pick<AppConfig, 'host'>): string[] =>
-  host ? [host] : lanAddresses();

@@ -10,6 +10,7 @@ import {
 } from '@nestjs/websockets';
 import { refusal } from '@tapdeck/server-common';
 import {
+  type AuthorizedDevice,
   type ButtonPressResult,
   EVENTS,
   HandshakeAuth,
@@ -20,17 +21,16 @@ import {
   type ServerHello,
 } from '@tapdeck/shared';
 import type { DefaultEventsMap, Namespace, Socket } from 'socket.io';
-import { serverName } from '../config/config';
-import type { StoredDevice } from '../devices/device.repository';
+import { LinkStore } from '../database/link-store';
 import { DevicesService } from '../devices/devices.service';
 import { LayoutService } from '../layout/layout.service';
-import { ButtonPressService } from './button-press.service';
+import { ButtonPressService, refuse } from './button-press.service';
 
 type DeviceSocket = Socket<
   DefaultEventsMap,
   DefaultEventsMap,
   DefaultEventsMap,
-  { device: StoredDevice }
+  { device: AuthorizedDevice }
 >;
 
 @WebSocketGateway({ namespace: NAMESPACES.device })
@@ -38,8 +38,10 @@ export class DeviceGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
   private readonly logger = new Logger(DeviceGateway.name);
+  private revision = 0;
 
   constructor(
+    private readonly store: LinkStore,
     private readonly devices: DevicesService,
     private readonly layout: LayoutService,
     private readonly presses: ButtonPressService,
@@ -58,24 +60,20 @@ export class DeviceGateway
       socket.data.device = device;
       next();
     });
-    this.layout.changed.subscribe((revision) => {
-      const change: LayoutChanged = { revision };
-      namespace.emit(EVENTS.layoutChanged, change);
-    });
-    this.devices.revoked.subscribe((id) =>
-      namespace.in(id).disconnectSockets(true),
-    );
+    this.revision = this.layout.get().revision;
+    this.store.changed.subscribe(() => this.applyCopy(namespace));
   }
 
   handleConnection(socket: DeviceSocket): void {
     const { id, name } = socket.data.device;
-    // Uma sala por aparelho: é por ela que a revogação encontra a conexão.
-    void socket.join(id);
     this.devices.connected(id);
+    const { state } = this.store;
+    if (!state) return;
     const hello: ServerHello = {
-      serverName: serverName(),
+      pcId: state.pcId,
+      serverName: state.pcName,
       protocolVersion: PROTOCOL_VERSION,
-      revision: this.layout.getRevision(),
+      revision: state.layout.revision,
     };
     socket.emit(EVENTS.serverHello, hello);
     this.logger.log(`Conectado: ${name}`);
@@ -93,6 +91,25 @@ export class DeviceGateway
     @ConnectedSocket() socket: DeviceSocket,
     @MessageBody() payload: unknown,
   ): Promise<ButtonPressResult> {
-    return this.presses.press(socket.data.device.id, payload);
+    const { device } = socket.data;
+    // Conferido a cada toque: quem saiu da conta não aciona mais nada, nem com a conexão aberta.
+    if (!this.devices.isAuthorized(device)) {
+      socket.disconnect(true);
+      return Promise.resolve(refuse('UNAUTHORIZED'));
+    }
+    return this.presses.press(device.id, payload);
+  }
+
+  /** A cópia mudou: cai quem não é mais da conta, e os outros sabem do deck novo. */
+  private applyCopy(namespace: Namespace): void {
+    for (const socket of namespace.sockets.values()) {
+      const { device } = (socket as DeviceSocket).data;
+      if (!this.devices.isAuthorized(device)) socket.disconnect(true);
+    }
+    const { revision } = this.layout.get();
+    if (revision === this.revision) return;
+    this.revision = revision;
+    const change: LayoutChanged = { revision };
+    namespace.emit(EVENTS.layoutChanged, change);
   }
 }

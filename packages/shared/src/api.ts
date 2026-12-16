@@ -62,15 +62,6 @@ export const MoveButtonInput = z.object({
 });
 export type MoveButtonInput = z.infer<typeof MoveButtonInput>;
 
-export const PinInput = z.object({ pin: z.string().regex(/^\d{6,12}$/) });
-export type PinInput = z.infer<typeof PinInput>;
-
-export const ChangePinInput = z.object({
-  currentPin: PinInput.shape.pin,
-  newPin: PinInput.shape.pin,
-});
-export type ChangePinInput = z.infer<typeof ChangePinInput>;
-
 export const RenameDeviceInput = z.object({ name: z.string().trim().min(1).max(64) });
 export type RenameDeviceInput = z.infer<typeof RenameDeviceInput>;
 
@@ -106,15 +97,6 @@ export const DeviceSchema = z.object({
 });
 export type Device = z.infer<typeof DeviceSchema>;
 
-export const PairingSessionSchema = z.object({
-  /** URL completa que vai no QR (`tapdeck://pair?...`). */
-  qrPayload: z.string(),
-  host: z.string(),
-  port: z.number().int(),
-  expiresAt: z.number().int(),
-});
-export type PairingSession = z.infer<typeof PairingSessionSchema>;
-
 export const ActivityEntrySchema = z.object({
   id: z.number().int(),
   deviceId: Id.nullable(),
@@ -136,25 +118,9 @@ export interface ActivityPage {
   nextCursor: number | null;
 }
 
-export const ServerInfoSchema = z.object({
-  serverName: z.string(),
-  version: z.string(),
-  protocolVersion: z.number().int(),
-  port: z.number().int(),
-  /** Endereço do PC na rede local; `null` se nenhuma rede foi encontrada. */
-  host: z.string().nullable(),
-});
-export type ServerInfo = z.infer<typeof ServerInfoSchema>;
-
 // ---------- Contratos que web/mobile consomem ----------
 
 export type Unsubscribe = () => void;
-
-export interface AuthState {
-  /** O PIN de admin já foi definido? */
-  configured: boolean;
-  authenticated: boolean;
-}
 
 export interface TapdeckAuthApi {
   /** Recusa com `UNAUTHORIZED` se ninguém entrou. */

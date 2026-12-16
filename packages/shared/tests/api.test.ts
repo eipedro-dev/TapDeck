@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   ActivityQuery,
-  ChangePinInput,
   CreatePageInput,
   DEFAULT_LAYOUT,
   isBrandIconKey,
@@ -76,15 +75,6 @@ describe('DEFAULT_LAYOUT', () => {
 describe('web inputs', () => {
   it('creates pages with the 4×3 grid by default', () => {
     expect(CreatePageInput.parse({ name: 'Jogos' })).toEqual({ name: 'Jogos', cols: 4, rows: 3 });
-  });
-
-  it('only accepts numeric PINs, from 6 to 12 digits', () => {
-    const change = (newPin: string) =>
-      ChangePinInput.safeParse({ currentPin: '123456', newPin }).success;
-    expect(change('654321')).toBe(true);
-    expect(change('12345')).toBe(false);
-    expect(change('1234567890123')).toBe(false);
-    expect(change('abcdef')).toBe(false);
   });
 
   it('reads the activity query from the URL', () => {

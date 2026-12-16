@@ -2,12 +2,15 @@ import { z } from 'zod';
 import { ErrorCode } from './errors';
 import { Id } from './layout';
 
-export const PROTOCOL_VERSION = 1;
+/**
+ * Versão da conversa entre o celular e o PC.
+ * 2: o celular entra com o token da conta, e o PC diz qual PC é (`pcId`).
+ */
+export const PROTOCOL_VERSION = 2;
 
 export const NAMESPACES = {
   /** Celular → PC, pelo Wi-Fi. */
   device: '/device',
-  admin: '/admin',
   /** Navegador → nuvem. */
   web: '/web',
   /** PC → nuvem. */
@@ -72,6 +75,8 @@ export const PcPresence = z.object({
 export type PcPresence = z.infer<typeof PcPresence>;
 
 export const ServerHello = z.object({
+  /** O celular confere se chegou ao PC certo: o endereço pode ter passado para outro. */
+  pcId: Id,
   serverName: z.string().max(64),
   protocolVersion: z.number().int(),
   revision: z.number().int().min(0),

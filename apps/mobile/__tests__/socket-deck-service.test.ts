@@ -204,7 +204,12 @@ describe('press', () => {
 });
 
 describe('layout', () => {
-  const hello = (revision: number) => ({ serverName: 'PC', protocolVersion: 1, revision });
+  const hello = (revision: number) => ({
+    pcId: 'pc-1',
+    serverName: 'PC',
+    protocolVersion: PROTOCOL_VERSION,
+    revision,
+  });
 
   it('downloads with the token and only reloads when the revision changes', async () => {
     const { service, socket } = startPaired();

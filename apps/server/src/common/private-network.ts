@@ -4,24 +4,17 @@ import { BlockList, isIPv4 } from 'node:net';
 import type { ApiErrorBody } from '@tapdeck/shared';
 
 // Loopback e faixas privadas (ARCHITECTURE §8.1). O servidor escuta só em IPv4.
-const loopback = new BlockList();
-loopback.addSubnet('127.0.0.0', 8);
 const local = new BlockList();
+local.addSubnet('127.0.0.0', 8);
 local.addSubnet('10.0.0.0', 8);
 local.addSubnet('172.16.0.0', 12);
 local.addSubnet('192.168.0.0', 16);
 
-function isIn(lists: BlockList[], address = ''): boolean {
+export function isPrivateAddress(address = ''): boolean {
   // Em socket de pilha dupla, o IPv4 chega como `::ffff:192.168.0.2`.
   const ipv4 = address.replace(/^::ffff:/i, '');
-  return isIPv4(ipv4) && lists.some((list) => list.check(ipv4, 'ipv4'));
+  return isIPv4(ipv4) && local.check(ipv4, 'ipv4');
 }
-
-export const isLoopback = (address: string | undefined): boolean =>
-  isIn([loopback], address);
-
-export const isPrivateAddress = (address: string | undefined): boolean =>
-  isIn([loopback, local], address);
 
 /**
  * Aceita só a rede local e só páginas do próprio Tapdeck.
