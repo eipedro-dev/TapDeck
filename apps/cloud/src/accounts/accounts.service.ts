@@ -79,17 +79,12 @@ export class AccountsService {
     });
   }
 
-  /** Confere e-mail e senha. Os dois errados dão o mesmo erro, no mesmo tempo. */
-  async verify(ip: string, { email, password }: LoginInput): Promise<Account> {
-    this.limits.beforeLogin(ip, email);
-    const user = await this.users.findByEmail(email);
-    const matches = user
-      ? await matchesPassword(password, user.passwordHash)
-      : await pretendToMatch(password);
-    if (!user || !matches) {
+  /** E-mail ou senha errados dão o mesmo erro, no mesmo tempo. */
+  async verify(ip: string, input: LoginInput): Promise<Account> {
+    const user = await this.match(ip, input);
+    if (!user) {
       throw new ApiException('UNAUTHORIZED', 'Wrong e-mail or password');
     }
-    this.limits.loggedIn(ip, email);
     return toAccount(user);
   }
 
@@ -104,9 +99,25 @@ export class AccountsService {
     { currentPassword, newPassword }: ChangePasswordInput,
   ): Promise<void> {
     const { email } = await this.require(userId);
-    await this.verify(ip, { email, password: currentPassword });
+    if (!(await this.match(ip, { email, password: currentPassword }))) {
+      throw new ApiException('FORBIDDEN', 'Wrong current password');
+    }
     await this.users.setPassword(userId, await hashPassword(newPassword));
     await this.sessions.endOthers(userId, sessionId);
+  }
+
+  private async match(
+    ip: string,
+    { email, password }: LoginInput,
+  ): Promise<StoredUser | undefined> {
+    this.limits.beforeLogin(ip, email);
+    const user = await this.users.findByEmail(email);
+    const matches = user
+      ? await matchesPassword(password, user.passwordHash)
+      : await pretendToMatch(password);
+    if (!matches) return undefined;
+    this.limits.loggedIn(ip, email);
+    return user;
   }
 
   private async checkInvite(

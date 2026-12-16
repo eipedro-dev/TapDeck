@@ -2,14 +2,15 @@ import { z } from 'zod';
 import { Id } from './layout';
 
 export const PASSWORD_MIN = 10;
+/** Evita gastar processamento com textos enormes. */
+export const PASSWORD_MAX = 128;
 export const INVITE_TTL_MS = 7 * 24 * 60 * 60_000;
 export const PASSWORD_RESET_TTL_MS = 60 * 60_000;
 
 /** Sem diferença entre maiúsculas e minúsculas: `Ana@x.com` e `ana@x.com` são a mesma conta. */
 export const Email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 export const PersonName = z.string().trim().min(1).max(64);
-/** O máximo evita gastar processamento com textos enormes. */
-export const NewPassword = z.string().min(PASSWORD_MIN).max(128);
+export const NewPassword = z.string().min(PASSWORD_MIN).max(PASSWORD_MAX);
 /** Código aleatório em base64url: convite, recuperação de senha, QR. */
 export const SecretCode = z
   .string()
@@ -41,7 +42,7 @@ export type SignupInput = z.infer<typeof SignupInput>;
 export const LoginInput = z.object({
   email: Email,
   // Sem o mínimo: uma senha curta é só uma senha errada.
-  password: z.string().min(1).max(128),
+  password: z.string().min(1).max(PASSWORD_MAX),
 });
 export type LoginInput = z.infer<typeof LoginInput>;
 

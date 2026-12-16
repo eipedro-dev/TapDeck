@@ -23,7 +23,8 @@ export const EVENTS = {
   pcPresence: 'pc:presence',
   /**
    * O único aviso da nuvem para o PC: "há novidade, busque de novo". Não leva dados nem comandos, e
-   * a nuvem não tem como mandar o PC executar nada.
+   * a nuvem não tem como mandar o PC executar nada. A web recebe o mesmo aviso quando um PC ou
+   * celular entra, sai ou muda de nome.
    */
   syncChanged: 'sync:changed',
   pcStatus: 'pc:status',

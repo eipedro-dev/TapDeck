@@ -13,7 +13,7 @@ const MAX_PCS = 10;
 @Injectable()
 export class PcsService {
   readonly presence = new Subject<PcPresence & { userId: string }>();
-  /** Nome trocado: o PC precisa buscar o estado de novo. */
+  /** PC novo ou nome trocado. */
   readonly changed = new Subject<{ userId: string }>();
   readonly unlinked = new Subject<{ userId: string; pcId: string }>();
   private readonly connections = new Presence();
@@ -37,6 +37,7 @@ export class PcsService {
       tokenHash: hashSecret(token),
       createdAt: Date.now(),
     });
+    this.changed.next({ userId });
     return { id, token };
   }
 

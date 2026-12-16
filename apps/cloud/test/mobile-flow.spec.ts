@@ -1,5 +1,6 @@
 import {
   type DeviceLogin,
+  EVENTS,
   type MobileSession,
   parseLoginQr,
   type PcState,
@@ -8,6 +9,8 @@ import {
 import request from 'supertest';
 import {
   type Browser,
+  nextEvent,
+  outcomeOf,
   PASSWORD,
   startCloud,
   type TestCloud,
@@ -53,6 +56,16 @@ it('enters the account with the QR, once', async () => {
 
   const again = await post('claim', { code, deviceName: 'Outro' }).expect(400);
   expect(again.body).toMatchObject({ code: 'PAIRING_INVALID' });
+});
+
+it('tells the open web that the phone arrived', async () => {
+  const web = await cloud.connectWeb(ana);
+  expect(await outcomeOf(web)).toBe('connected');
+  const announced = nextEvent(web, EVENTS.syncChanged);
+
+  await post('claim', { code: await newCode(), deviceName: 'A10' }).expect(200);
+
+  await announced;
 });
 
 it('refuses an expired QR', async () => {

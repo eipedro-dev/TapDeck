@@ -204,7 +204,7 @@ describe('session', () => {
         .post('/api/auth/password')
         .send({ currentPassword, newPassword: 'outra frase comprida' });
 
-    await change('errada').expect(401);
+    await change('errada').expect(403);
     await other.get('/api/auth/me').expect(200);
     await change(PASSWORD).expect(204);
 

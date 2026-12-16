@@ -1,4 +1,16 @@
 import { z } from 'zod';
+import type {
+  Account,
+  ChangePasswordInput,
+  CreatedInvite,
+  ForgotPasswordInput,
+  Invite,
+  LoginInput,
+  ResetPasswordInput,
+  SignupInput,
+} from './account';
+import type { DeckBackup } from './backup';
+import type { DeviceLogin } from './cloud-links';
 import { ErrorCode } from './errors';
 import {
   ButtonBase,
@@ -10,6 +22,7 @@ import {
   type Page,
 } from './layout';
 import type { CreateLibraryItemInput, LibraryItem, UpdateLibraryItemInput } from './library';
+import type { Pc, PendingPcLink } from './pc-link';
 import { HandshakeAuth, PairingPayload, type ButtonPressResult } from './protocol';
 
 // ---------- DTOs de entrada ----------
@@ -104,8 +117,8 @@ export type PairingSession = z.infer<typeof PairingSessionSchema>;
 
 export const ActivityEntrySchema = z.object({
   id: z.number().int(),
-  /** `null` quando o toque foi um "Testar agora" da web. */
   deviceId: Id.nullable(),
+  /** `null` se o celular não existe mais. */
   deviceName: z.string().nullable(),
   buttonId: Id.nullable(),
   /** Nome do botão na hora do toque: continua legível se ele for renomeado ou excluído. */
@@ -133,7 +146,7 @@ export const ServerInfoSchema = z.object({
 });
 export type ServerInfo = z.infer<typeof ServerInfoSchema>;
 
-// ---------- Contratos que web/mobile consomem (HTTP real e MockApi implementam) ----------
+// ---------- Contratos que web/mobile consomem ----------
 
 export type Unsubscribe = () => void;
 
@@ -144,15 +157,22 @@ export interface AuthState {
 }
 
 export interface TapdeckAuthApi {
-  getState(): Promise<AuthState>;
-  setupPin(input: PinInput): Promise<void>;
-  login(input: PinInput): Promise<void>;
-  changePin(input: ChangePinInput): Promise<void>;
+  /** Recusa com `UNAUTHORIZED` se ninguém entrou. */
+  getAccount(): Promise<Account>;
+  signup(input: SignupInput): Promise<Account>;
+  login(input: LoginInput): Promise<Account>;
   logout(): Promise<void>;
+  /** A resposta é a mesma com ou sem uma conta neste e-mail. */
+  requestPasswordReset(input: ForgotPasswordInput): Promise<void>;
+  resetPassword(input: ResetPasswordInput): Promise<void>;
+  /** `FORBIDDEN`: a senha atual está errada. */
+  changePassword(input: ChangePasswordInput): Promise<void>;
 }
 
+/** O que a web faz com a conta aberta. Tudo vale só para os dados da própria conta. */
 export interface TapdeckApi {
   getLayout(): Promise<Layout>;
+  importDeck(backup: DeckBackup): Promise<Layout>;
   createPage(input: CreatePageInput): Promise<Page>;
   updatePage(id: string, input: UpdatePageInput): Promise<Page>;
   deletePage(id: string): Promise<void>;
@@ -161,8 +181,6 @@ export interface TapdeckApi {
   updateButton(id: string, input: UpdateButtonInput): Promise<Button>;
   moveButton(id: string, input: MoveButtonInput): Promise<Button>;
   deleteButton(id: string): Promise<void>;
-  /** "Testar agora" no editor. */
-  testButton(id: string): Promise<ButtonPressResult>;
   listLibrary(): Promise<readonly LibraryItem[]>;
   createLibraryItem(input: CreateLibraryItemInput): Promise<LibraryItem>;
   updateLibraryItem(key: string, input: UpdateLibraryItemInput): Promise<LibraryItem>;
@@ -171,9 +189,19 @@ export interface TapdeckApi {
   listDevices(): Promise<Device[]>;
   renameDevice(id: string, name: string): Promise<Device>;
   revokeDevice(id: string): Promise<void>;
-  createPairing(): Promise<PairingSession>;
+  /** QR que entra na conta pelo celular. */
+  createDeviceLogin(): Promise<DeviceLogin>;
+  listPcs(): Promise<Pc[]>;
+  renamePc(id: string, name: string): Promise<Pc>;
+  unlinkPc(id: string): Promise<void>;
+  /** Qual PC mostra este código. Não aprova nada. */
+  findPcLink(code: string): Promise<PendingPcLink>;
+  approvePcLink(code: string): Promise<void>;
   listActivity(params?: ActivityQuery): Promise<ActivityPage>;
-  getServerInfo(): Promise<ServerInfo>;
+  /** Convites: só o administrador. */
+  listInvites(): Promise<Invite[]>;
+  createInvite(): Promise<CreatedInvite>;
+  cancelInvite(id: string): Promise<void>;
 }
 
 export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline';

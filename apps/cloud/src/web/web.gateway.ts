@@ -7,6 +7,7 @@ import {
   NAMESPACES,
   type PcPresence,
 } from '@tapdeck/shared';
+import { merge } from 'rxjs';
 import type { Namespace, Socket } from 'socket.io';
 import { readAccessCookie } from '../accounts/session-cookies';
 import { SessionsService } from '../accounts/sessions.service';
@@ -54,6 +55,11 @@ export class WebGateway implements OnGatewayInit {
         .to(userId)
         .emit(EVENTS.pcPresence, presence satisfies PcPresence),
     );
+    merge(
+      this.devices.changed,
+      this.pcs.changed,
+      this.pcs.unlinked,
+    ).subscribe(({ userId }) => namespace.to(userId).emit(EVENTS.syncChanged));
     this.activity.added.subscribe(({ userId, entry }) =>
       namespace.to(userId).emit(EVENTS.activityNew, entry),
     );
