@@ -51,7 +51,7 @@ Toda rota exige a sessão do navegador, a não ser que diga outra coisa com `@Ac
 
 | Canal Socket.IO | Quem entra    | O que passa                                                                    |
 | --------------- | ------------- | ------------------------------------------------------------------------------ |
-| `/web`          | sessão da web | Só recebe: `layout:changed`, `device:presence`, `pc:presence`, `activity:new`. |
+| `/web`          | sessão da web | Só recebe: `layout:changed`, `device:presence`, `pc:presence`, `activity:new`, `sync:changed`. |
 | `/pc`           | token do PC   | Recebe só `sync:changed`, sem dados. Envia `pc:status` e `pc:devices`.         |
 
 ## Banco de dados
