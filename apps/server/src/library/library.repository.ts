@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { LibraryItem } from '@tapdeck/shared';
-import { and, asc, eq, max, notInArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, max, notInArray } from 'drizzle-orm';
 import { fromAppearanceRow, toIconRow } from '../database/appearance';
 import { type AppDatabase, DATABASE } from '../database/database';
-import { libraryItems } from '../database/schema';
+import { buttons, libraryItems } from '../database/schema';
 
 const toItem = (row: typeof libraryItems.$inferSelect): LibraryItem => ({
   key: row.key,
@@ -39,10 +39,14 @@ export class LibraryRepository {
     return row && toItem(row);
   }
 
-  /** Deixa os itens padrão iguais aos do código, sem mexer em personalizados e favoritos. */
+  /**
+   * Deixa os itens padrão iguais aos do código, sem mexer em personalizados e favoritos. Um item
+   * que saiu da biblioteca continua funcionando no deck, só perde a ligação com ela.
+   */
   syncDefaults(items: readonly LibraryItem[]): void {
     this.db.transaction((tx) => {
-      tx.delete(libraryItems)
+      const removed = tx
+        .delete(libraryItems)
         .where(
           and(
             eq(libraryItems.custom, false),
@@ -52,6 +56,12 @@ export class LibraryRepository {
             ),
           ),
         )
+        .returning({ key: libraryItems.key })
+        .all()
+        .map(({ key }) => key);
+      tx.update(buttons)
+        .set({ libraryKey: null })
+        .where(inArray(buttons.libraryKey, removed))
         .run();
       items.forEach(({ icon, ...item }, position) => {
         const row = {

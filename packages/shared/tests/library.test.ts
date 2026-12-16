@@ -11,9 +11,9 @@ import {
 } from '../src';
 
 describe('LIBRARY', () => {
-  it('has 68 items with unique keys, none of them custom', () => {
-    expect(LIBRARY).toHaveLength(68);
-    expect(new Set(LIBRARY.map((i) => i.key)).size).toBe(68);
+  it('has 65 items with unique keys, none of them custom', () => {
+    expect(LIBRARY).toHaveLength(65);
+    expect(new Set(LIBRARY.map((i) => i.key)).size).toBe(65);
     expect(LIBRARY.some((i) => i.custom || i.favorite)).toBe(false);
   });
 

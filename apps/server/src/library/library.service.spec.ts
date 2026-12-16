@@ -3,6 +3,8 @@ import {
   createTempDatabase,
   type TempDatabase,
 } from '../../test/temp-database';
+import { LayoutRepository } from '../layout/layout.repository';
+import { LayoutService } from '../layout/layout.service';
 import { LibraryRepository } from './library.repository';
 import { LibraryService } from './library.service';
 
@@ -84,4 +86,22 @@ it('updates the default items on start, keeping what is from the user', () => {
     { key: 'spotify', name: 'Spotify novo', favorite: true },
     { key, name: 'Daily' },
   ]);
+});
+
+it('keeps the deck buttons whose default item left the library', () => {
+  const layout = new LayoutService(new LayoutRepository(temp.db));
+  const spotify = LIBRARY.filter((item) => item.key === 'spotify');
+  const onDeck = (label: string) =>
+    layout
+      .getLayout()
+      .pages.flatMap((page) => page.buttons)
+      .find((button) => button.label === label);
+  const { libraryKey, ...discord } = onDeck('Discord')!;
+  expect(libraryKey).toBe('discord');
+
+  new LibraryRepository(temp.db).syncDefaults(spotify);
+
+  // Sem a ligação: a web não o confunde com um botão personalizado.
+  expect(onDeck('Discord')).toEqual(discord);
+  expect(onDeck('Spotify')?.libraryKey).toBe('spotify');
 });

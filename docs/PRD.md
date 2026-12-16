@@ -63,7 +63,7 @@ Toda a comunicação ocorre pela **rede Wi-Fi local**. Não há nuvem nem conta 
 - Central web completa de configuração (páginas, botões, biblioteca, dispositivos, atividade).
 - App mobile que exibe a grade, executa ações, mostra status e funciona com cache offline (somente visualização).
 - Servidor local com SQLite, API REST, canal em tempo real, pareamento por QR e executores Windows.
-- Biblioteca inicial com **68 botões prontos** (§7).
+- Biblioteca inicial com **65 botões prontos** (§7).
 - Tema escuro único, micro animações, vibração opcional e indicadores de status.
 - Testes automatizados desde o começo e CI.
 
@@ -97,7 +97,7 @@ Prioridade: **P0** = MVP obrigatório · **P1** = MVP desejável · **P2** = pó
 | RF-W03 | Páginas: criar, renomear, reordenar, excluir; tamanho da grade com **mínimo 2×3** e máximo configurável. | P0 |
 | RF-W04 | Editor visual: adicionar, mover/trocar (drag and drop) e remover botões na grade. | P0 |
 | RF-W05 | Editar botão: rótulo, **ícone** (set embutido) ou **imagem** (upload), **cor** e ação. | P0 |
-| RF-W06 | Biblioteca com os 68 botões iniciais (§7), favoritos e botões personalizados; adicionar à grade por arrastar ou clique. | P0 |
+| RF-W06 | Biblioteca com os 65 botões iniciais (§7), favoritos e botões personalizados; adicionar à grade por arrastar ou clique. | P0 |
 | RF-W07 | Criar botão personalizado a partir dos tipos: atalho de teclado, abrir app, abrir URL, mídia, sistema. | P0 |
 | RF-W08 | Pareamento: gerar QR (expira em 2 min, uso único); listar dispositivos (nome, última conexão, online/offline); renomear; revogar. | P0 |
 | RF-W09 | Atividade: lista das últimas ações executadas (dispositivo, botão, resultado, duração). | P1 |
@@ -118,9 +118,9 @@ Prioridade: **P0** = MVP obrigatório · **P1** = MVP desejável · **P2** = pó
 | RF-S07 | Informar interfaces de rede disponíveis para o QR de pareamento. | P0 |
 | RF-S08 | Aceitar conexões apenas de IPs de rede privada e loopback. | P0 |
 
-## 7. Biblioteca inicial (68 botões)
+## 7. Biblioteca inicial (65 botões)
 
-A biblioteca fica no banco. Os itens abaixo são os padrões: o servidor os atualiza a cada início a partir de `packages/shared/src/library.ts`, e eles não podem ser editados nem excluídos. Os botões personalizados e os favoritos também ficam no banco e nunca são tocados por essa atualização.
+A biblioteca fica no banco. Os itens abaixo são os padrões: o servidor os atualiza a cada início a partir de `packages/shared/src/default-library.ts`, e eles não podem ser editados nem excluídos. Os botões personalizados e os favoritos também ficam no banco e nunca são tocados por essa atualização.
 
 | # | Botão | Categoria | Ação |
 |---|---|---|---|
@@ -164,34 +164,31 @@ A biblioteca fica no banco. Os itens abaixo são os padrões: o servidor os atua
 | 38 | OBS Studio | Jogos e streaming | `open_app: OBS Studio.lnk` |
 | 39 | Game Bar | Jogos e streaming | `hotkey: Win+G` |
 | 40 | Gravar tela | Jogos e streaming | `hotkey: Win+Alt+R` |
-| 41 | Iniciar transmissão | Jogos e streaming | `hotkey: Ctrl+Shift+S` |
-| 42 | Cena principal | Jogos e streaming | `hotkey: Ctrl+1` |
-| 43 | Microfone da live | Jogos e streaming | `hotkey: Ctrl+Shift+M` |
-| 44 | Salvar clipe | Jogos e streaming | `hotkey: Alt+F10` |
-| 45 | OBS: cena 1 | Jogos e streaming | `hotkey: F13` |
-| 46 | OBS: cena 2 | Jogos e streaming | `hotkey: F14` |
-| 47 | OBS: cena 3 | Jogos e streaming | `hotkey: F15` |
-| 48 | OBS: cena 4 | Jogos e streaming | `hotkey: F16` |
-| 49 | OBS: cena 5 | Jogos e streaming | `hotkey: F17` |
-| 50 | OBS: iniciar/parar live | Jogos e streaming | `hotkey: F18` |
-| 51 | OBS: gravação | Jogos e streaming | `hotkey: F19` |
-| 52 | OBS: salvar replay | Jogos e streaming | `hotkey: F21` |
-| 53 | OBS: mutar microfone | Jogos e streaming | `hotkey: F22` |
-| 54 | OBS: mutar áudio do PC | Jogos e streaming | `hotkey: F23` |
-| 55 | OBS: transição | Jogos e streaming | `hotkey: F24` |
-| 56 | Discord: mutar mic | Jogos e streaming | `hotkey: Ctrl+F13` |
-| 57 | Discord: ensurdecer | Jogos e streaming | `hotkey: Ctrl+F14` |
-| 58 | YouTube Studio | Jogos e streaming | `open_url: https://studio.youtube.com` |
-| 59 | Painel da Twitch | Jogos e streaming | `open_url: https://dashboard.twitch.tv` |
-| 60 | Abrir site | Navegação | `open_url` (modelo: pede o dado ao adicionar) |
-| 61 | Nova guia | Navegação | `hotkey: Ctrl+T` |
-| 62 | Reabrir guia | Navegação | `hotkey: Ctrl+Shift+T` |
-| 63 | Copiar | Navegação | `hotkey: Ctrl+C` |
-| 64 | Colar | Navegação | `hotkey: Ctrl+V` |
-| 65 | Desfazer | Navegação | `hotkey: Ctrl+Z` |
-| 66 | Refazer | Navegação | `hotkey: Ctrl+Y` |
-| 67 | Emojis | Navegação | `hotkey: Win+Period` |
-| 68 | Cronômetro | Navegação | `open_app: Microsoft.WindowsAlarms_8wekyb3d8bbwe!App` |
+| 41 | Salvar clipe | Jogos e streaming | `hotkey: Alt+F10` |
+| 42 | OBS: cena 1 | Jogos e streaming | `hotkey: F13` |
+| 43 | OBS: cena 2 | Jogos e streaming | `hotkey: F14` |
+| 44 | OBS: cena 3 | Jogos e streaming | `hotkey: F15` |
+| 45 | OBS: cena 4 | Jogos e streaming | `hotkey: F16` |
+| 46 | OBS: cena 5 | Jogos e streaming | `hotkey: F17` |
+| 47 | OBS: iniciar/parar live | Jogos e streaming | `hotkey: F18` |
+| 48 | OBS: gravação | Jogos e streaming | `hotkey: F19` |
+| 49 | OBS: salvar replay | Jogos e streaming | `hotkey: F21` |
+| 50 | OBS: mutar microfone | Jogos e streaming | `hotkey: F22` |
+| 51 | OBS: mutar áudio do PC | Jogos e streaming | `hotkey: F23` |
+| 52 | OBS: transição | Jogos e streaming | `hotkey: F24` |
+| 53 | Discord: mutar mic | Jogos e streaming | `hotkey: Ctrl+F13` |
+| 54 | Discord: ensurdecer | Jogos e streaming | `hotkey: Ctrl+F14` |
+| 55 | YouTube Studio | Jogos e streaming | `open_url: https://studio.youtube.com` |
+| 56 | Painel da Twitch | Jogos e streaming | `open_url: https://dashboard.twitch.tv` |
+| 57 | Abrir site | Navegação | `open_url` (modelo: pede o dado ao adicionar) |
+| 58 | Nova guia | Navegação | `hotkey: Ctrl+T` |
+| 59 | Reabrir guia | Navegação | `hotkey: Ctrl+Shift+T` |
+| 60 | Copiar | Navegação | `hotkey: Ctrl+C` |
+| 61 | Colar | Navegação | `hotkey: Ctrl+V` |
+| 62 | Desfazer | Navegação | `hotkey: Ctrl+Z` |
+| 63 | Refazer | Navegação | `hotkey: Ctrl+Y` |
+| 64 | Emojis | Navegação | `hotkey: Win+Period` |
+| 65 | Cronômetro | Navegação | `open_app: Microsoft.WindowsAlarms_8wekyb3d8bbwe!App` |
 
 Observações:
 
@@ -200,7 +197,7 @@ Observações:
 - **Suspender:** com a hibernação ativa, o Windows pode hibernar.
 - **OBS e Discord:** estes botões só enviam um atalho, e o programa precisa ter o mesmo atalho configurado. Os que usam F13 a F24 não conflitam com nada, porque os teclados comuns não têm essas teclas. Para configurar, clique no campo do atalho dentro do programa e toque no botão no celular (passo a passo no README).
 - **OBS: salvar replay** precisa do Replay Buffer ligado, e **OBS: transição** é usada no Modo Estúdio.
-- **Iniciar transmissão, Cena principal, Microfone da live** e **Salvar clipe** seguem a mesma ideia, com atalhos de teclado comum.
+- **Salvar clipe** segue a mesma ideia, com o atalho do app da NVIDIA (Alt+F10).
 - **Aplicativos** abrem se estiverem instalados. Se não, o toque avisa que não funcionou.
 
 Desligar/Reiniciar ficam de fora do MVP por serem destrutivos; entrarão depois com confirmação (segurar para confirmar). Inserir texto também fica de fora: não existe no catálogo fechado de ações.
@@ -238,7 +235,7 @@ Desligar/Reiniciar ficam de fora do MVP por serem destrutivos; entrarão depois 
 - Demo ponta a ponta funcionando no Galaxy A10 + Windows (vídeo/GIF no README).
 - Latência p95 dentro da meta, medida e documentada.
 - CI verde; cobertura mínima definida em RULES §9.
-- Os 68 botões validados manualmente no Windows (checklist em TASKS).
+- Os 65 botões validados manualmente no Windows (checklist em TASKS).
 - Documentação completa (estes 5 arquivos + README) e ADRs registrados.
 
 ## 11. Riscos

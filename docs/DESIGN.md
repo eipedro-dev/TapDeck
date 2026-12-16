@@ -200,7 +200,7 @@ Orientação travada em **paisagem**.
 │   Mídia      │  │  │  │  │  │  arrastar      │ Ícone / Imagem  │
 │   + Nova     │  └──┴──┴──┴──┘  para trocar   │ Cor  ● ● ● ●    │
 │ Biblioteca ▾ │  [Prévia do celular]          │ Ação [        ] │
-│ (68 botões)  │                               │ [Testar agora]  │
+│ (65 botões)  │                               │ [Testar agora]  │
 └──────────────┴───────────────────────────────┴─────────────────┘
 ```
 

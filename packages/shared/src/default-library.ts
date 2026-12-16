@@ -221,27 +221,6 @@ const GAMES = inCategory('games', [
     hotkey('Win', 'Alt', 'R'),
   ),
   glyph(
-    'stream',
-    'Iniciar transmissão',
-    'Use o mesmo atalho no OBS: Ctrl+Shift+S',
-    'broadcast',
-    hotkey('Ctrl', 'Shift', 'S'),
-  ),
-  glyph(
-    'main_scene',
-    'Cena principal',
-    'Use o mesmo atalho no OBS: Ctrl+1',
-    'scene',
-    hotkey('Ctrl', '1'),
-  ),
-  glyph(
-    'stream_mic',
-    'Microfone da live',
-    'Use o mesmo atalho no OBS: Ctrl+Shift+M',
-    'mic',
-    hotkey('Ctrl', 'Shift', 'M'),
-  ),
-  glyph(
     'save_clip',
     'Salvar clipe',
     'Guarda os últimos momentos do jogo (app da NVIDIA)',
