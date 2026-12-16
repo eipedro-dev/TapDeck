@@ -1,1 +1,1 @@
-export { ScanScreen as default } from '../src/features/pairing/scan-screen';
+export { ScanScreen as default } from '../src/features/login/scan-screen';

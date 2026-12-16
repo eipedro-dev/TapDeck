@@ -1,13 +1,12 @@
-import {
-  buildPairingUrl,
-  DEFAULT_LAYOUT,
-  PROTOCOL_VERSION,
-  type ConnectionStatus,
-} from '@tapdeck/shared';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DEFAULT_LAYOUT, PROTOCOL_VERSION, type Pc } from '@tapdeck/shared';
 import * as SecureStore from 'expo-secure-store';
 import { AppState } from 'react-native';
 import { io } from 'socket.io-client';
+import { CloudError, createCloudClient } from '../src/core/cloud-client';
+import type { ConnectionStatus } from '../src/core/deck-service';
 import { createSocketDeckService } from '../src/core/socket-deck-service';
+import { makePc } from './support';
 
 jest.mock('socket.io-client', () => ({ io: jest.fn() }));
 jest.mock('expo-secure-store', () => ({
@@ -15,158 +14,202 @@ jest.mock('expo-secure-store', () => ({
   setItem: jest.fn(),
   deleteItemAsync: jest.fn(async () => {}),
 }));
+// A conta e a sessão têm os próprios testes, em `cloud-client.test.ts`.
+jest.mock('../src/core/cloud-client', () => ({
+  ...jest.requireActual('../src/core/cloud-client'),
+  createCloudClient: jest.fn(),
+}));
 
 const TOKEN = 't'.repeat(43);
-const SAVED = { host: '192.168.0.9', port: 3737, token: TOKEN, name: 'PC-TESTE' };
-const QR = buildPairingUrl({ host: '192.168.0.9', port: 3737, code: 'c'.repeat(22) });
+const SESSION = {
+  account: { name: 'Ana', email: 'ana@example.com' },
+  refreshToken: 'r'.repeat(43),
+  deviceToken: TOKEN,
+};
+const SAVED_PC = { id: 'pc-1', name: 'PC-TESTE', host: '192.168.0.9', port: 3737 };
 
 /** Socket controlado pelo teste: `fire` simula o que viria da rede. */
 function makeSocket() {
   const handlers = new Map<string, (data?: unknown) => void>();
   return {
-    connected: false,
     active: true,
     on: jest.fn((event: string, handler: (data?: unknown) => void) => handlers.set(event, handler)),
     removeAllListeners: jest.fn(() => handlers.clear()),
     connect: jest.fn(),
-    disconnect: jest.fn(),
+    disconnect: jest.fn(function (this: { active: boolean }) {
+      this.active = false;
+      handlers.get('disconnect')?.('io client disconnect');
+    }),
     timeout: jest.fn().mockReturnThis(),
     emitWithAck: jest.fn(async () => ({ ok: true, durationMs: 3 })),
     fire(event: string, data?: unknown) {
-      if (event === 'connect') this.connected = true;
-      if (event === 'disconnect') this.connected = false;
       handlers.get(event)?.(data);
+    },
+    /** O PC recusou: o Socket.IO não tenta de novo sozinho. */
+    refuse(code: string) {
+      this.active = false;
+      this.fire('connect_error', Object.assign(new Error(code), { data: { code } }));
     },
   };
 }
 
+const hello = (over: object = {}) => ({
+  pcId: 'pc-1',
+  serverName: 'PC-TESTE',
+  protocolVersion: PROTOCOL_VERSION,
+  revision: DEFAULT_LAYOUT.revision,
+  ...over,
+});
+
 let sockets: ReturnType<typeof makeSocket>[];
+let session: typeof SESSION | null;
+/** O que a nuvem responde em "quais são os meus PCs". */
+let askPcs: jest.Mock<Promise<Pc[]>, []>;
+let endSession: () => void;
+const cloudLogout = jest.fn(() => void (session = null));
 const fetchMock = jest.fn();
 const appState = jest.spyOn(AppState, 'addEventListener');
 
 const reply = (status: number, body: unknown) =>
   fetchMock.mockResolvedValueOnce({ ok: status < 400, status, json: async () => body });
+const flush = () => jest.advanceTimersByTimeAsync(0);
+const addresses = () => jest.mocked(io).mock.calls.map(([url]) => url);
 
-beforeEach(() => {
+beforeEach(async () => {
+  jest.useFakeTimers();
   jest.clearAllMocks();
+  await AsyncStorage.clear();
   sockets = [];
+  session = SESSION;
+  askPcs = jest.fn(async () => [makePc()]);
   globalThis.fetch = fetchMock;
-  jest.mocked(SecureStore.getItem).mockReturnValue(null);
+  jest.mocked(SecureStore.getItem).mockReturnValue(JSON.stringify(SAVED_PC));
   jest.mocked(io).mockImplementation((() => {
     const socket = makeSocket();
     sockets.push(socket);
     return socket;
   }) as unknown as typeof io);
+  jest.mocked(createCloudClient).mockImplementation((_, onSessionEnded) => {
+    endSession = () => {
+      session = null;
+      onSessionEnded();
+    };
+    return {
+      getSession: () => session,
+      login: async () => void (session = SESSION),
+      loginWithQr: async () => void (session = SESSION),
+      logout: cloudLogout,
+      listPcs: askPcs,
+    };
+  });
 });
+afterEach(() => jest.useRealTimers());
 
-function startPaired() {
-  jest.mocked(SecureStore.getItem).mockReturnValue(JSON.stringify(SAVED));
-  const service = createSocketDeckService();
+function start() {
+  const service = createSocketDeckService('https://tapdeck.example');
   const seen: ConnectionStatus[] = [];
-  service.onStatus((status) => seen.push(status));
+  service.onChange(() => {
+    if (seen.at(-1) !== service.getStatus()) seen.push(service.getStatus());
+  });
   return { service, seen, socket: sockets[0]! };
 }
 
-describe('pairing', () => {
-  it('exchanges the QR code for a token, saves it and connects', async () => {
-    const service = createSocketDeckService();
-    reply(200, { deviceId: 'd1', token: TOKEN, serverName: 'PC-TESTE' });
-
-    await service.pair(QR);
-
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('http://192.168.0.9:3737/api/pairing/claim');
-    expect(JSON.parse(init.body)).toEqual({
-      code: 'c'.repeat(22),
-      deviceName: expect.any(String),
-    });
-    expect(SecureStore.setItem).toHaveBeenCalledWith('tapdeck.server', JSON.stringify(SAVED));
-    expect(service.getServerName()).toBe('PC-TESTE');
-    expect(service.getStatus()).toBe('connecting');
-
-    sockets[0]!.fire('connect');
-    expect(service.getStatus()).toBe('connected');
-  });
-
-  it.each([
-    ['a QR that is not from Tapdeck', 'https://example.com', 'PAIRING_INVALID'],
-    ['another protocol version', QR.replace(/v=\d+$/, 'v=99'), 'PROTOCOL_MISMATCH'],
-  ])('refuses %s without using the network', async (_, qr, code) => {
-    await expect(createSocketDeckService().pair(qr)).rejects.toMatchObject({ code });
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it('reports an expired code and stays unpaired', async () => {
-    const service = createSocketDeckService();
-    reply(410, { code: 'PAIRING_EXPIRED', message: 'expired' });
-
-    await expect(service.pair(QR)).rejects.toMatchObject({ code: 'PAIRING_EXPIRED' });
-    expect(service.getServerName()).toBeNull();
-    expect(io).not.toHaveBeenCalled();
-  });
-
-  it('reports when the computer does not answer', async () => {
-    fetchMock.mockRejectedValueOnce(new TypeError('Network request failed'));
-
-    await expect(createSocketDeckService().pair(QR)).rejects.toMatchObject({
-      code: 'UNREACHABLE',
-    });
-  });
-
-  it('ignores a saved computer that cannot be read', () => {
-    jest.mocked(SecureStore.getItem).mockReturnValue('{ broken');
-
-    expect(createSocketDeckService().getServerName()).toBeNull();
-  });
-});
-
-describe('connection', () => {
-  it('connects to the saved computer when the app opens', () => {
-    const { service } = startPaired();
+describe('account and computer', () => {
+  it('connects to the chosen computer when the app opens, and renews the session', () => {
+    const { service } = start();
 
     expect(service.getStatus()).toBe('connecting');
     expect(io).toHaveBeenCalledWith(
       'http://192.168.0.9:3737/device',
       expect.objectContaining({ auth: { token: TOKEN, protocolVersion: PROTOCOL_VERSION } }),
     );
+    expect(askPcs).toHaveBeenCalledTimes(1);
   });
 
-  it('shows reconnecting, then offline after some failures, and recovers', () => {
-    const { seen, socket } = startPaired();
+  it('does not connect anywhere without an account or a computer', async () => {
+    jest.mocked(SecureStore.getItem).mockReturnValue(null);
+    session = null;
+    const { service } = start();
+    const changed = jest.fn();
+    service.onChange(changed);
+    expect(service.getAccount()).toBeNull();
 
-    socket.fire('connect');
-    socket.fire('disconnect');
+    await service.loginWithQr('qr');
+
+    expect(service.getAccount()).toEqual(SESSION.account);
+    expect(changed).toHaveBeenCalled();
+    expect(io).not.toHaveBeenCalled();
+
+    service.choosePc(makePc());
+    expect(addresses()).toEqual(['http://192.168.0.9:3737/device']);
+    expect(service.getPc()).toMatchObject({ id: 'pc-1', name: 'PC-TESTE' });
+    expect(SecureStore.setItem).toHaveBeenCalledWith('tapdeck.pc', JSON.stringify(SAVED_PC));
+  });
+
+  it('changes to another computer, dropping the first', () => {
+    const { service, socket } = start();
+
+    service.choosePc(makePc({ id: 'pc-2', host: '192.168.0.20' }));
+
+    expect(socket.disconnect).toHaveBeenCalled();
+    expect(addresses()[1]).toBe('http://192.168.0.20:3737/device');
+  });
+
+  it('does not drop the connection when the same computer is chosen again', () => {
+    const { service, socket } = start();
+    socket.fire('server:hello', hello());
+
+    service.choosePc(makePc());
+
+    expect(sockets).toHaveLength(1);
+    expect(service.getStatus()).toBe('connected');
+  });
+
+  it.each([
+    ['the person leaves', (service: ReturnType<typeof start>['service']) => service.logout()],
+    ['the cloud ends the session', () => endSession()],
+  ])('forgets the computer and the deck when %s', async (_, leave) => {
+    const { service, socket } = start();
+    reply(200, DEFAULT_LAYOUT);
+    await service.getLayout();
+    expect(await service.getCachedLayout()).not.toBeNull();
+
+    leave(service);
+
+    expect(service.getPc()).toBeNull();
+    expect(service.getStatus()).toBe('idle');
+    expect(socket.disconnect).toHaveBeenCalled();
+    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('tapdeck.pc');
+    expect(await service.getCachedLayout()).toBeNull();
+  });
+});
+
+describe('connection', () => {
+  it('shows reconnecting, then offline after some failures, and recovers', () => {
+    const { service, seen, socket } = start();
+
+    socket.fire('server:hello', hello());
+    socket.fire('disconnect', 'transport close');
     for (let attempt = 0; attempt < 4; attempt += 1) socket.fire('connect_error', new Error());
-    socket.fire('connect');
+    expect(service.getIssue()).toBe('UNREACHABLE');
+    socket.fire('server:hello', hello());
 
     expect(seen).toEqual(['connected', 'reconnecting', 'offline', 'connected']);
+    expect(service.getIssue()).toBeNull();
   });
 
-  it('connects again when the server closes the socket', () => {
-    const { socket } = startPaired();
+  it('connects again when the computer closes the connection', () => {
+    const { socket } = start();
+    socket.fire('server:hello', hello());
     socket.active = false;
 
-    socket.fire('disconnect');
+    socket.fire('disconnect', 'io server disconnect');
 
     expect(socket.connect).toHaveBeenCalled();
   });
 
-  it('forgets the computer when the token is refused', () => {
-    const { service, socket } = startPaired();
-
-    socket.fire(
-      'connect_error',
-      Object.assign(new Error('UNAUTHORIZED'), { data: { code: 'UNAUTHORIZED' } }),
-    );
-
-    expect(service.getServerName()).toBeNull();
-    expect(service.getStatus()).toBe('idle');
-    expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('tapdeck.server');
-    expect(socket.disconnect).toHaveBeenCalled();
-  });
-
   it('tries again at once when the app comes back while offline', () => {
-    const { service } = startPaired();
+    const { service } = start();
     service.disconnect();
     const onChange = appState.mock.calls[0]![1];
 
@@ -177,12 +220,108 @@ describe('connection', () => {
     expect(sockets).toHaveLength(2);
     expect(service.getStatus()).toBe('reconnecting');
   });
+
+  it('asks the cloud for the new address when the computer does not answer', async () => {
+    const { socket, service } = start();
+    await flush();
+    askPcs.mockResolvedValue([makePc({ host: '192.168.0.77', name: 'PC-NOVO' })]);
+
+    for (let attempt = 0; attempt < 3; attempt += 1) socket.fire('connect_error', new Error());
+    await flush();
+
+    expect(askPcs).toHaveBeenCalledTimes(2);
+    expect(addresses()[1]).toBe('http://192.168.0.77:3737/device');
+    expect(service.getPc()?.name).toBe('PC-NOVO');
+  });
+
+  it('asks for the address right away when the person wants to connect', async () => {
+    const { service } = start();
+    service.disconnect();
+    await flush();
+    askPcs.mockResolvedValue([makePc({ host: '192.168.0.77' })]);
+
+    service.connect();
+    await flush();
+
+    expect(addresses().at(-1)).toBe('http://192.168.0.77:3737/device');
+  });
+
+  it('keeps trying the old address while there is no internet', async () => {
+    const { socket, service } = start();
+    askPcs.mockRejectedValue(new CloudError('UNREACHABLE'));
+
+    for (let attempt = 0; attempt < 3; attempt += 1) socket.fire('connect_error', new Error());
+    await flush();
+
+    expect(sockets).toHaveLength(1);
+    expect(service.getPc()?.name).toBe('PC-TESTE');
+  });
+
+  it('does not drop a working connection when the cloud gives another address', async () => {
+    askPcs.mockResolvedValue([makePc({ host: '192.168.0.77' })]);
+    const { service, socket } = start();
+    socket.fire('server:hello', hello());
+    await flush();
+
+    expect(sockets).toHaveLength(1);
+    expect(service.getStatus()).toBe('connected');
+  });
+
+  it('goes back to the list when the computer left the account', async () => {
+    askPcs.mockResolvedValue([]);
+    const { service } = start();
+    await flush();
+
+    expect(service.getPc()).toBeNull();
+    expect(service.getAccount()).not.toBeNull();
+  });
+});
+
+describe('refused by the computer', () => {
+  it('waits for the computer to learn about this phone, without leaving the account', async () => {
+    const { service, socket } = start();
+    await flush();
+
+    socket.refuse('UNAUTHORIZED');
+    expect(askPcs).toHaveBeenCalledTimes(2);
+    expect(service.getStatus()).toBe('connecting');
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(socket.connect).toHaveBeenCalledTimes(1);
+
+    socket.fire('server:hello', hello());
+    expect(service.getStatus()).toBe('connected');
+    expect(service.getAccount()).not.toBeNull();
+  });
+
+  it('says why after some tries', () => {
+    const { service, socket } = start();
+
+    for (let attempt = 0; attempt < 3; attempt += 1) socket.refuse('PROTOCOL_MISMATCH');
+
+    expect(service.getStatus()).toBe('offline');
+    expect(service.getIssue()).toBe('PROTOCOL_MISMATCH');
+  });
+
+  it('never presses on another computer that took the address', async () => {
+    const { service, socket } = start();
+
+    socket.fire('server:hello', hello({ pcId: 'pc-2' }));
+
+    expect(service.getStatus()).toBe('connecting');
+    expect(socket.disconnect).toHaveBeenCalled();
+    expect(await service.press('main-1')).toMatchObject({ ok: false });
+    expect(socket.emitWithAck).not.toHaveBeenCalled();
+    // Espera antes de tentar de novo, em vez de insistir sem parar.
+    expect(socket.connect).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(socket.connect).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('press', () => {
   it('sends only the request and button ids', async () => {
-    const { service, socket } = startPaired();
-    socket.fire('connect');
+    const { service, socket } = start();
+    socket.fire('server:hello', hello());
 
     expect(await service.press('main-1')).toEqual({ ok: true, durationMs: 3 });
     await service.press('main-1');
@@ -196,7 +335,7 @@ describe('press', () => {
   });
 
   it('does not queue a press while disconnected', async () => {
-    const { service, socket } = startPaired();
+    const { service, socket } = start();
 
     expect(await service.press('main-1')).toMatchObject({ ok: false });
     expect(socket.emitWithAck).not.toHaveBeenCalled();
@@ -204,43 +343,67 @@ describe('press', () => {
 });
 
 describe('layout', () => {
-  const hello = (revision: number) => ({
-    pcId: 'pc-1',
-    serverName: 'PC',
-    protocolVersion: PROTOCOL_VERSION,
-    revision,
-  });
-
   it('downloads with the token and only reloads when the revision changes', async () => {
-    const { service, socket } = startPaired();
+    const { service, socket } = start();
     const changed = jest.fn();
     service.onLayoutChanged(changed);
 
-    socket.fire('server:hello', hello(DEFAULT_LAYOUT.revision));
+    socket.fire('server:hello', hello());
     expect(changed).toHaveBeenCalledTimes(1);
 
     reply(200, DEFAULT_LAYOUT);
     expect((await service.getLayout()).pages).toHaveLength(2);
+    expect(fetchMock.mock.calls[0][0]).toBe('http://192.168.0.9:3737/api/layout');
     expect(fetchMock.mock.calls[0][1].headers).toEqual({ Authorization: `Bearer ${TOKEN}` });
 
-    socket.fire('server:hello', hello(DEFAULT_LAYOUT.revision));
+    socket.fire('server:hello', hello());
     expect(changed).toHaveBeenCalledTimes(1);
     socket.fire('layout:changed', { revision: 7 });
-    expect(changed).toHaveBeenLastCalledWith(7);
+    expect(changed).toHaveBeenCalledTimes(2);
   });
 
-  it('forgets the computer when the token is refused', async () => {
-    const { service } = startPaired();
-    reply(401, { code: 'UNAUTHORIZED', message: 'Unknown device' });
-
-    await expect(service.getLayout()).rejects.toThrow('401');
-    expect(service.getServerName()).toBeNull();
-  });
-
-  it('rejects a layout outside the contract', async () => {
-    const { service } = startPaired();
-    reply(200, { revision: 1, pages: [{ id: 'broken' }] });
+  it('keeps the last deck for when there is no connection', async () => {
+    const { service } = start();
+    reply(200, DEFAULT_LAYOUT);
+    await service.getLayout();
+    fetchMock.mockRejectedValueOnce(new TypeError('Network request failed'));
 
     await expect(service.getLayout()).rejects.toThrow();
+
+    expect(await service.getCachedLayout()).toEqual(DEFAULT_LAYOUT);
+  });
+
+  it('does not keep the deck that arrives after leaving the account', async () => {
+    const { service } = start();
+    let answer = () => {};
+    fetchMock.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = () => resolve({ ok: true, status: 200, json: async () => DEFAULT_LAYOUT });
+      }),
+    );
+    const pending = service.getLayout();
+
+    service.logout();
+    answer();
+    await pending;
+
+    expect(await service.getCachedLayout()).toBeNull();
+  });
+
+  it('ignores a saved deck from another version', async () => {
+    await AsyncStorage.setItem('tapdeck.deck', '{"revision":1,"pages":[{"id":"broken"}]}');
+
+    expect(await start().service.getCachedLayout()).toBeNull();
+  });
+
+  it.each([
+    ['the computer refuses', 401, { code: 'UNAUTHORIZED', message: 'Unknown device' }],
+    ['it is outside the contract', 200, { revision: 1, pages: [{ id: 'broken' }] }],
+  ])('rejects the layout when %s', async (_, status, body) => {
+    const { service } = start();
+    reply(status, body);
+
+    await expect(service.getLayout()).rejects.toThrow();
+    expect(service.getAccount()).not.toBeNull();
   });
 });

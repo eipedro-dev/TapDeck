@@ -1,73 +1,106 @@
-import { DEFAULT_LAYOUT, type ConnectionStatus } from '@tapdeck/shared';
-import { PairingError, type DeckService } from '../core/deck-service';
+import { DEFAULT_LAYOUT, type Pc } from '@tapdeck/shared';
+import { CloudError } from '../core/cloud-client';
+import type { AccountSummary, ChosenPc, ConnectionStatus, DeckService } from '../core/deck-service';
 
-const SERVER_NAME = 'PC-PEDRO';
-/** Códigos que falham de propósito, para ver os estados de erro. */
-export const INVALID_CODE = '000000';
-export const EXPIRED_CODE = '111111';
+/** Senha que falha de propósito, para ver o estado de erro. */
+export const WRONG_PASSWORD = 'errada';
+
+const ACCOUNT: AccountSummary = { name: 'Demonstração', email: 'demo@tapdeck.local' };
+
+const makePc = (id: string, name: string, online: boolean): Pc => ({
+  id,
+  name,
+  online,
+  host: '192.168.0.10',
+  port: 3737,
+  version: '1.0.0',
+  createdAt: 0,
+  lastSeenAt: 0,
+});
+const PCS = [makePc('pc-1', 'PC-PEDRO', true), makePc('pc-2', 'NOTEBOOK', false)];
 
 const LAYOUT_DELAY_MS = 300;
-const PAIR_DELAY_MS = 500;
+const CLOUD_DELAY_MS = 500;
 const CONNECT_DELAY_MS = 900;
 const PRESS_DELAY_MS = 40;
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-/** Simula o servidor em memória: sem rede e sem câmera. */
+/** Simula a nuvem e o PC em memória: sem rede e sem câmera. */
 export function createMockDeckService(): DeckService {
+  let account: AccountSummary | null = null;
+  let pc: ChosenPc | null = null;
   let status: ConnectionStatus = 'idle';
-  let serverName: string | null = null;
   let connectTimer: ReturnType<typeof setTimeout> | undefined;
-  const statusListeners = new Set<(status: ConnectionStatus) => void>();
+  const listeners = new Set<() => void>();
+  const notify = () => listeners.forEach((listener) => listener());
 
   const setStatus = (next: ConnectionStatus) => {
+    clearTimeout(connectTimer);
     status = next;
-    statusListeners.forEach((listener) => listener(next));
+    notify();
   };
 
   const connect = () => {
-    if (!serverName || status === 'connected') return;
-    clearTimeout(connectTimer);
+    if (!pc || status === 'connected') return;
     setStatus(status === 'offline' ? 'reconnecting' : 'connecting');
     connectTimer = setTimeout(() => setStatus('connected'), CONNECT_DELAY_MS);
   };
 
+  const enter = () => {
+    account = ACCOUNT;
+    notify();
+  };
+
   return {
     demo: true,
-    getStatus: () => status,
-    onStatus: (listener) => {
-      statusListeners.add(listener);
-      return () => statusListeners.delete(listener);
+    onChange: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
     },
     // O layout do mock nunca muda.
     onLayoutChanged: () => () => {},
-    connect,
-    disconnect: () => {
-      clearTimeout(connectTimer);
-      setStatus('offline');
+
+    getAccount: () => account,
+    login: async ({ password }) => {
+      await wait(CLOUD_DELAY_MS);
+      if (password === WRONG_PASSWORD) throw new CloudError('UNAUTHORIZED');
+      enter();
     },
+    loginWithQr: () => wait(CLOUD_DELAY_MS).then(enter),
+    logout: () => {
+      account = null;
+      pc = null;
+      setStatus('idle');
+    },
+
+    listPcs: async () => {
+      await wait(CLOUD_DELAY_MS);
+      return PCS;
+    },
+    getPc: () => pc,
+    choosePc: ({ id, name }) => {
+      if (id === pc?.id) return;
+      pc = { id, name };
+      setStatus('idle');
+      connect();
+    },
+
+    getStatus: () => status,
+    getIssue: () => (status === 'offline' ? 'UNREACHABLE' : null),
+    connect,
+    disconnect: () => setStatus('offline'),
     press: async () => {
       if (status !== 'connected') return { ok: false, errorCode: 'ACTION_FAILED', durationMs: 0 };
       await wait(PRESS_DELAY_MS);
       return { ok: true, durationMs: PRESS_DELAY_MS };
     },
+
     getLayout: async () => {
       await wait(LAYOUT_DELAY_MS);
       return DEFAULT_LAYOUT;
     },
-    getServerName: () => serverName,
-    pair: async (code) => {
-      await wait(PAIR_DELAY_MS);
-      if (code === INVALID_CODE) throw new PairingError('PAIRING_INVALID');
-      if (code === EXPIRED_CODE) throw new PairingError('PAIRING_EXPIRED');
-      serverName = SERVER_NAME;
-      connect();
-    },
-    forget: () => {
-      clearTimeout(connectTimer);
-      serverName = null;
-      setStatus('idle');
-    },
+    getCachedLayout: async () => null,
     getImageSource: () => undefined,
   };
 }

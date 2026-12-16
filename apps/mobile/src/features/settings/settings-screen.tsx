@@ -1,14 +1,20 @@
 import { colors, space } from '@tapdeck/design-tokens';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 import ChevronLeft from 'reicon-react-native/icons/ChevronLeft';
 import { AppButton } from '../../components/app-button';
 import { Card, CardRow } from '../../components/card';
 import { FooterLink } from '../../components/footer-link';
 import { Screen } from '../../components/screen';
 import { ServerSummary } from '../../components/server-summary';
-import { useConnectionStatus, useDeckService } from '../../core/deck-provider';
+import { confirmLogout } from '../../core/confirm-logout';
+import {
+  useAccount,
+  useChosenPc,
+  useConnectionStatus,
+  useDeckService,
+} from '../../core/deck-provider';
 import { useSettings } from '../../core/settings-provider';
 import { strings } from '../../i18n/pt-br';
 import { MIN_TOUCH_SIZE, typography } from '../../theme';
@@ -19,19 +25,9 @@ export function SettingsScreen() {
   const router = useRouter();
   const service = useDeckService();
   const status = useConnectionStatus();
+  const account = useAccount();
+  const pc = useChosenPc();
   const { settings, updateSettings } = useSettings();
-
-  const forget = () => {
-    service.forget();
-    // Sem PC pareado, o próprio painel leva para a tela de conexão.
-    router.dismissTo('/panel');
-  };
-
-  const confirmForget = () =>
-    Alert.alert(text.forgetTitle, text.forgetMessage, [
-      { text: strings.common.cancel, style: 'cancel' },
-      { text: text.forget, style: 'destructive', onPress: forget },
-    ]);
 
   return (
     <Screen
@@ -51,9 +47,29 @@ export function SettingsScreen() {
     >
       <CardRow>
         <Card title={text.connection}>
-          <ServerSummary serverName={service.getServerName()} status={status} />
+          <ServerSummary serverName={pc?.name ?? null} status={status} />
           <View style={styles.spacer} />
-          <AppButton variant="destructive" label={text.forget} onPress={confirmForget} />
+          {account && (
+            <Text numberOfLines={1} style={styles.help}>
+              {text.account(account.name, account.email)}
+            </Text>
+          )}
+          <View style={styles.actions}>
+            <View style={styles.action}>
+              <AppButton
+                variant="secondary"
+                label={text.changePc}
+                onPress={() => router.push('/computers')}
+              />
+            </View>
+            <View style={styles.action}>
+              <AppButton
+                variant="destructive"
+                label={strings.logout.action}
+                onPress={() => confirmLogout(service)}
+              />
+            </View>
+          </View>
         </Card>
         <Card title={text.preferences}>
           <SettingSwitch
@@ -105,6 +121,8 @@ function SettingSwitch({
 
 const styles = StyleSheet.create({
   spacer: { flex: 1 },
+  actions: { flexDirection: 'row', gap: space[2] },
+  action: { flex: 1 },
   setting: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,5 +1,6 @@
-import { LayoutSchema, type ConnectionStatus } from '@tapdeck/shared';
-import { createMockDeckService, EXPIRED_CODE, INVALID_CODE } from '../src/mocks/mock-deck-service';
+import { LayoutSchema } from '@tapdeck/shared';
+import type { ConnectionStatus } from '../src/core/deck-service';
+import { createMockDeckService, WRONG_PASSWORD } from '../src/mocks/mock-deck-service';
 
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
@@ -10,49 +11,53 @@ const settle = async <T>(promise: Promise<T>) => {
   return result;
 };
 
+async function enterAndChoose() {
+  const service = createMockDeckService();
+  await settle(service.loginWithQr('demo'));
+  const [pc] = (await settle(service.listPcs())) as Awaited<ReturnType<typeof service.listPcs>>;
+  service.choosePc(pc!);
+  return service;
+}
+
 it('serves a layout that respects the shared contract', async () => {
   const layout = await settle(createMockDeckService().getLayout());
 
   expect(LayoutSchema.safeParse(layout).success).toBe(true);
 });
 
-it('goes through connecting to connected after pairing, and reconnects after a drop', async () => {
-  const service = createMockDeckService();
-  const seen: ConnectionStatus[] = [];
-  service.onStatus((status) => seen.push(status));
+it('connects to the chosen computer, and reconnects after a drop', async () => {
+  const service = await enterAndChoose();
+  const seen: ConnectionStatus[] = [service.getStatus()];
+  service.onChange(() => seen.push(service.getStatus()));
 
-  await settle(service.pair('123456'));
+  await jest.runAllTimersAsync();
   service.disconnect();
   service.connect();
   await jest.runAllTimersAsync();
 
   expect(seen).toEqual(['connecting', 'connected', 'offline', 'reconnecting', 'connected']);
-  expect(service.getServerName()).toBe('PC-PEDRO');
+  expect(service.getPc()).toEqual({ id: 'pc-1', name: 'PC-PEDRO' });
 });
 
-it.each([
-  [INVALID_CODE, 'PAIRING_INVALID'],
-  [EXPIRED_CODE, 'PAIRING_EXPIRED'],
-])('rejects the code %s with %s', async (code, expected) => {
+it('refuses the password made to fail', async () => {
   const service = createMockDeckService();
+  const input = { email: 'ana@example.com', password: WRONG_PASSWORD };
 
-  expect(await settle(service.pair(code))).toMatchObject({ code: expected });
-  expect(service.getServerName()).toBeNull();
+  expect(await settle(service.login(input))).toMatchObject({ code: 'UNAUTHORIZED' });
+  expect(service.getAccount()).toBeNull();
 });
 
 it('refuses a press while offline', async () => {
   expect(await createMockDeckService().press('main-1')).toMatchObject({ ok: false });
 });
 
-it('does not connect again after the computer is forgotten', async () => {
-  const service = createMockDeckService();
-  await settle(service.pair('123456'));
-  service.disconnect();
-  service.connect();
+it('does not connect after leaving the account', async () => {
+  const service = await enterAndChoose();
 
-  service.forget();
+  service.logout();
   await jest.runAllTimersAsync();
 
   expect(service.getStatus()).toBe('idle');
-  expect(service.getServerName()).toBeNull();
+  expect(service.getAccount()).toBeNull();
+  expect(service.getPc()).toBeNull();
 });

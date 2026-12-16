@@ -9,14 +9,14 @@ import { FooterLink } from '../../components/footer-link';
 import { Screen } from '../../components/screen';
 import { strings } from '../../i18n/pt-br';
 import { typography } from '../../theme';
-import { usePairing } from './use-pairing';
+import { useLogin } from './use-login';
 
 const text = strings.scan;
 
 export function ScanScreen() {
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions({ request: true });
-  const { busy, error, setError, pair } = usePairing();
+  const { busy, error, clearError, loginWithQr } = useLogin();
 
   return (
     <Screen
@@ -33,7 +33,9 @@ export function ScanScreen() {
               style={styles.camera}
               barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
               // Com um erro na tela, espera a pessoa decidir tentar de novo.
-              onBarcodeScanned={busy || error !== null ? undefined : ({ data }) => void pair(data)}
+              onBarcodeScanned={
+                busy || error !== null ? undefined : ({ data }) => void loginWithQr(data)
+              }
             />
           )}
         </View>
@@ -51,11 +53,11 @@ export function ScanScreen() {
           ) : error !== null ? (
             <>
               <ErrorMessage>{error}</ErrorMessage>
-              <AppButton label={text.again} onPress={() => setError(null)} />
+              <AppButton label={text.again} onPress={clearError} />
             </>
           ) : (
             <Text accessibilityLiveRegion="polite" style={styles.text}>
-              {busy ? text.pairing : strings.pairing.instructions}
+              {busy ? text.entering : text.instructions}
             </Text>
           )}
         </View>

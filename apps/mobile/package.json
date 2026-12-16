@@ -23,6 +23,7 @@
   "dependencies": {
     "@expo-google-fonts/jetbrains-mono": "^0.4.1",
     "@expo-google-fonts/jost": "^0.4.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
     "@tapdeck/design-tokens": "workspace:*",
     "@tapdeck/shared": "workspace:*",
     "expo": "~58.1.1",

@@ -1,11 +1,11 @@
 import { colors, space } from '@tapdeck/design-tokens';
-import type { ConnectionStatus } from '@tapdeck/shared';
 import { StyleSheet, Text, View } from 'react-native';
+import type { ConnectionStatus } from '../core/deck-service';
 import { strings } from '../i18n/pt-br';
 import { typography } from '../theme';
 import { StatusDot } from './status-pill';
 
-/** Nome do PC pareado e estado atual da conexão. */
+/** PC escolhido e estado atual da conexão. */
 export function ServerSummary({
   serverName,
   status,
@@ -16,7 +16,7 @@ export function ServerSummary({
   return (
     <View>
       {serverName === null ? (
-        <Text style={styles.text}>{strings.pairing.noComputer}</Text>
+        <Text style={styles.text}>{strings.connection.noPc}</Text>
       ) : (
         <Text style={styles.server}>{serverName}</Text>
       )}
