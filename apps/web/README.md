@@ -11,11 +11,11 @@ pnpm dev:web                      # http://localhost:5173, encaminha /api e /soc
 
 Se a nuvem estiver em outra porta, defina `TAPDECK_CLOUD_PORT` ao rodar `pnpm dev:web`.
 
-| Rotas | Quem vê |
-|---|---|
-| `/entrar`, `/cadastro`, `/recuperar`, `/nova-senha`, `/baixar` | Qualquer pessoa |
-| `/vincular` | Quem entrou na conta, sem o menu |
-| As de `src/routes/_app/` | Quem entrou na conta |
+| Rotas                                                          | Quem vê                          |
+| -------------------------------------------------------------- | -------------------------------- |
+| `/entrar`, `/cadastro`, `/recuperar`, `/nova-senha`, `/baixar` | Qualquer pessoa                  |
+| `/vincular`                                                    | Quem entrou na conta, sem o menu |
+| As de `src/routes/_app/`                                       | Quem entrou na conta             |
 
 A sessão fica em cookies que o JavaScript não lê. Quando ela vence, `src/api/session.ts` renova uma vez e repete o pedido.
 
@@ -25,6 +25,6 @@ pnpm --filter @tapdeck/web typecheck
 pnpm --filter @tapdeck/web build
 ```
 
-Os testes usam uma nuvem falsa em memória (`src/test/fake-api.ts`). Como os dados chegam à tela: [ARCHITECTURE §6](../../docs/ARCHITECTURE.md).
+Os testes usam uma nuvem falsa em memória (`src/test/fake-api.ts`). Como os dados chegam à tela: [ARCHITECTURE §7](../../docs/ARCHITECTURE.md).
 
 Origem: protótipo de interface criado no Lovable e convertido para SPA.

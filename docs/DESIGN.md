@@ -38,7 +38,7 @@ Direção esquerda → direita, na ordem **visual** da imagem: `#D9C3AB` → `#F
 /* stops distribuídos por igual até confirmar as posições reais */
 ```
 
-Uso do gradiente (reservado, para continuar "único"): indicador de página ativa, anel/varredura do estado *executando*, linha de marca no cabeçalho da web, splash/tela de pareamento. **Não** usar em texto corrido.
+Uso do gradiente (reservado, para continuar "único"): indicador de página ativa, anel/varredura do estado *executando*, linha de marca no cabeçalho da web, splash/tela de entrada. **Não** usar em texto corrido.
 
 Fundo de botão: permitido quando o botão tem `gradient: true` (no lugar da cor). Na célula ele corre na diagonal, do preto (canto superior esquerdo) ao bege (canto inferior direito), com o laranja em 92% para o nome em branco manter ≥ 3:1. É estático, nunca animado.
 
@@ -74,7 +74,7 @@ Sem aprovação do verde, o sucesso usa ícone de check em branco + texto, sem c
 ## 3. Tipografia
 
 - **Jost:** toda a interface (texto e títulos).
-- **JetBrains Mono:** apenas conteúdo de código — IP:porta, IDs, código/token de pareamento, logs, atalhos exibidos como dado. **Nunca** como estilo de rótulo.
+- **JetBrains Mono:** apenas conteúdo de código — IP:porta, IDs, códigos de vínculo, logs, atalhos exibidos como dado. **Nunca** como estilo de rótulo.
 
 | Papel | Tamanho | Peso | Altura da linha | Token |
 |---|---|---|---|---|
@@ -124,11 +124,11 @@ Sem aprovação do verde, o sucesso usa ícone de check em branco + texto, sem c
 - **Registro curado de ícones.** O seletor de ícone do botão **não** expõe os 2.600+ ícones. Um arquivo `icon-registry` em `packages/shared` lista só os **nomes** (~150–250 ícones úteis: mídia, sistema, janelas, apps, edição, rede, captura). Cada app mapeia nome → componente. Motivos: os pacotes são *tree-shakeable* (só funciona importando por nome), o bundle do mobile precisa ficar leve no A10 e a busca na web fica relevante. O banco guarda só o nome (`icon_ref`); nome fora do registro cai num ícone padrão. Um teste de paridade garante que todo nome do registro existe nos mapas da web e do mobile. Ampliar o registro depois é trivial.
 - **Logotipos:** 19 marcas (Chrome, Spotify, Discord...) usam o logotipo oficial em vez de um ícone Reicon. A fonte é `apps/web/public/assets/icons`; `pnpm build:brand-icons` gera as versões de 192 px do celular (o `pnpm dev:mobile` já roda esse comando), e um teste avisa se faltar alguma. O botão fica com fundo sólido `#191919`, sem gradiente, para preservar a marca; nos botões da biblioteca esse fundo é fixo. Trocar o logotipo por outro ícone libera a cor.
 - Imagem personalizada: PNG/JPG/WebP convertida para **256×256 WebP**, ≤ 1 MB; exibida com `cover` e raio do botão. SVG fora do MVP.
-- Logo/ícone do app: será criado por você; entrega esperada em §6.1.
+- Logo/ícone do app: ver §6.1.
 
-### 6.1 Logo e identidade do app (entrega do Pedro)
+### 6.1 Logo e identidade do app
 
-Enquanto o logo não existe, usar um **wordmark provisório** em texto ("Tapdeck", Jost 600, branco) para não bloquear as telas.
+O símbolo é o `apps/web/public/favicon.svg`. O ícone do app e a abertura são gerados a partir dele com `node scripts/build-app-icon.mjs`. Nas telas sem o símbolo, o nome aparece em Jost 600.
 
 | Entrega | Formato / observação |
 |---|---|
@@ -137,7 +137,7 @@ Enquanto o logo não existe, usar um **wordmark provisório** em texto ("Tapdeck
 | Splash | Símbolo sobre `#0A0A0A`. |
 | Web | Favicon SVG (+ PNG 32 e 180), símbolo no cabeçalho, imagem de capa para o README (opcional). |
 | Teste | Conferir legibilidade em 48 px e como ícone no launcher do A10. |
-| Local | `packages/design-tokens/brand/` (fonte única, usada por web e mobile). |
+| Local | `apps/web/public/favicon.svg` é a fonte única. |
 
 ## 7. Componentes
 
@@ -165,8 +165,8 @@ Pontos; o ativo usa o gradiente de marca.
 - Toast: canto inferior, 4 s, com ação "Desfazer" quando fizer sentido.
 - Estados vazios: ícone + frase curta + ação principal.
 
-### 7.6 QR de pareamento
-Cartão `surface-raised`; QR em fundo branco (contraste necessário para leitura) com margem de silêncio; abaixo, contagem regressiva de 2 min e endereço em JetBrains Mono.
+### 7.6 QR de entrada do celular
+Cartão `surface-raised`; QR em fundo branco (contraste necessário para leitura) com margem de silêncio; abaixo, contagem regressiva de 2 min.
 
 ## 8. Telas — Mobile
 
@@ -186,9 +186,11 @@ Orientação travada em **paisagem**.
 
 | Tela | Conteúdo |
 |---|---|
-| **Conexão** (pareamento) | Estado atual, código de pareamento manual, explicação curta, visor da câmera com moldura laranja, estados de permissão negada / QR inválido / expirado / servidor inalcançável. |
+| **Entrar** | Escanear o QR Code (ação principal) ou e-mail e senha, com o erro logo abaixo do campo. |
+| **Câmera** | Visor com moldura laranja; permissão negada, QR inválido, expirado e "sem internet". |
+| **Conexão** | Os PCs da conta, com *Ligado* ou *Desligado*. Com um só, o app entra direto nele. Sem nenhum, explica como vincular. |
 | **Painel** | Grade em modo imersivo, pager horizontal, pílula de status, offline com layout em cache. |
-| **Configurações** (gesto discreto ou ícone no cabeçalho) | Vibração (liga/desliga), indicador de status (desligado, some só enquanto conectado), manter tela ligada, nome do servidor, esquecer servidor/refazer pareamento, versão. |
+| **Configurações** (gesto discreto ou ícone no cabeçalho) | Vibração (liga/desliga), indicador de status (desligado, some só enquanto conectado), nome do PC e da conta, "Trocar de PC", "Sair da conta" (com confirmação), versão. Manter a tela ligada: planejado. |
 
 ## 9. Telas — Web
 
@@ -201,18 +203,20 @@ Orientação travada em **paisagem**.
 │   Mídia      │  │  │  │  │  │  arrastar      │ Ícone / Imagem  │
 │   + Nova     │  └──┴──┴──┴──┘  para trocar   │ Cor  ● ● ● ●    │
 │ Biblioteca ▾ │  [Prévia do celular]          │ Ação [        ] │
-│ (65 botões)  │                               │ [Testar agora]  │
+│ (65 botões)  │                               │                 │
 └──────────────┴───────────────────────────────┴─────────────────┘
 ```
 
 | Tela | Conteúdo |
 |---|---|
-| **Setup / Login** | Definir PIN (primeiro acesso, só no PC) / entrar com PIN; mensagens de bloqueio progressivo. |
+| **Entrar, Cadastro, Recuperar, Nova senha** | Cartão central sobre `#0A0A0A`, um assunto por tela. Erros genéricos: nunca dizem se o e-mail existe. |
+| **Vincular** | O código grande, em mono, igual ao da janela do PC, o nome do PC e "É o meu PC, vincular". |
+| **Baixar** | Dois cartões, PC e celular, com o botão e quatro passos cada. Pública. |
 | **Painel (editor)** | Lista de páginas, grade editável (dnd-kit), biblioteca lateral, inspetor, prévia do celular. |
 | **Biblioteca** | Cartões por categoria, busca, "Adicionar à página". |
-| **Dispositivos** | "Parear novo" (QR), lista com status, renomear, revogar com confirmação. |
+| **Dispositivos** | PCs e celulares da conta, com status; "Conectar celular" (QR), renomear, desvincular e remover com confirmação. |
 | **Atividade** | KPIs (`text-kpi`) e tabela de ações com resultado e duração; IDs em mono. |
-| **Configurações** | Nome do servidor, alterar PIN, interface de rede usada no QR, versão. |
+| **Configurações** | Conta, trocar senha, convites (administrador), exportar e importar o deck. |
 
 ## 10. Acessibilidade
 
@@ -230,7 +234,7 @@ Orientação travada em **paisagem**.
 | Reconectando | "Reconectando…" |
 | Offline | "Sem conexão com o PC" |
 | Erro ao executar | "Não foi possível executar. Tente de novo." |
-| Pareamento | "Aponte a câmera para o QR Code exibido na central web." |
+| Câmera | "Aponte a câmera para o QR Code exibido na central web." |
 | QR expirado | "Este código expirou. Gere um novo na central web." |
 | Revogar | "Revogar este dispositivo? Ele perderá o acesso imediatamente." |
 | Vazio (página) | "Nenhum botão aqui ainda. Arraste um da biblioteca." |
@@ -280,6 +284,6 @@ Tailwind (web) lê esses tokens no `tailwind.config`; no mobile, `StyleSheet` im
 2. Cores semânticas de erro/sucesso — propostas; o DS só tem o vermelho do gradiente.
 3. Posição e ordem exata dos stops do gradiente (inconsistência de rótulos na imagem).
 4. Raios, espaçamentos e elevação — inferidos da imagem.
-5. Logo, ícone do app (Android) e splash: a cargo do Pedro (§6.1); até lá, wordmark provisório.
+5. Logo, ícone do app (Android) e splash: **decididos** (§6.1).
 6. Biblioteca de ícones: **Reicon (decidido)**. Pendente: fechar o registro curado (§6) e confirmar o pacote React Native.
 7. Peso do rótulo dos botões da grade (400 do DS vs 600 se a legibilidade pedir).

@@ -1,6 +1,6 @@
 # Tapdeck — PRD (Documento de Requisitos do Produto)
 
-> **Versão:** 0.1 (rascunho) · **Data:** 2026-12-02 · **Idioma:** pt-BR (versão em inglês planejada)
+> **Versão:** 0.2 · **Data:** 2026-12-16 · **Idioma:** pt-BR (versão em inglês planejada)
 > **Relacionados:** [ARCHITECTURE](./ARCHITECTURE.md) · [DESIGN](./DESIGN.md) · [RULES](./RULES.md) · [TASKS](./TASKS.md)
 
 ---
@@ -9,15 +9,16 @@
 
 O **Tapdeck** transforma um smartphone Android (ponto de partida: um Samsung Galaxy A10 sem uso) em um painel de controle personalizável para computadores Windows, com uma experiência semelhante à de um Stream Deck.
 
-O sistema tem três partes:
+O sistema tem quatro partes:
 
 | Parte | O que é | Papel |
 |---|---|---|
 | **Mobile** (`apps/mobile`) | App Android (React Native + Expo) | Painel de botões. Toca → executa ação no PC. |
-| **Web** (`apps/web`) | SPA React (Vite + Tailwind) | Central de configuração: páginas, botões, biblioteca, dispositivos. |
-| **Server** (`apps/server`) | Node.js/NestJS rodando no Windows | Fonte da verdade (SQLite), tempo real e execução das ações no Windows. |
+| **Web** (`apps/web`) | SPA React (Vite + Tailwind) | Central de configuração: conta, páginas, botões, biblioteca, PCs e celulares. |
+| **Nuvem** (`apps/cloud`) | Node.js/NestJS no Render, banco no Turso | Contas, deck e quem é de quem. Entrega a web. Não executa nada. |
+| **Programa do PC** (`apps/server`) | Node.js/NestJS rodando no Windows | Copia o deck da conta e executa as ações no Windows. |
 
-Toda a comunicação ocorre pela **rede Wi-Fi local**. Não há nuvem nem conta de usuário no MVP.
+A conta e o deck ficam **na nuvem**, e cada pessoa vê só os próprios. **O toque vai do celular direto ao PC, pela rede Wi-Fi local**, sem passar pela internet ([ADR-011](./adr/0011-contas-na-nuvem.md)).
 
 ## 2. Problema e oportunidade
 
@@ -25,28 +26,31 @@ Toda a comunicação ocorre pela **rede Wi-Fi local**. Não há nuvem nem conta 
 - Atalhos, mídia, captura de tela e abertura de apps ficam espalhados em teclas e menus.
 - Soluções prontas costumam depender de nuvem, assinatura ou não permitem a identidade visual própria.
 
-**Oportunidade:** uma ferramenta pessoal, local e segura que reaproveita hardware e serve como **projeto de portfólio** (integração web + mobile + desktop, tempo real, segurança em rede local, testes e design system).
+**Oportunidade:** uma ferramenta segura, para uso próprio e de amigos, que reaproveita hardware e serve como **projeto de portfólio** (integração web + mobile + desktop, tempo real, segurança em rede local, testes e design system).
 
 ## 3. Objetivos e não-objetivos
 
 ### Objetivos
 1. Executar ações no Windows a partir do celular com latência baixa e feedback imediato.
 2. Configurar tudo pela central web, com edição visual (drag and drop) e prévia.
-3. Parear o celular com segurança (QR Code + token por dispositivo, revogável).
+3. Dar a cada pessoa a própria conta, com o próprio PC e os próprios celulares, sem um enxergar o outro. Cada celular e cada PC tem um token revogável.
 4. Ter identidade visual própria e consistente (Design System).
 5. Arquitetura modular e testada desde o início, pronta para crescer.
 
 ### Não-objetivos (MVP)
 - Executar **comandos/scripts arbitrários** (fica para o futuro, com allowlist).
-- Contas, nuvem, sincronização remota ou acesso fora da rede local.
+- Tocar nos botões de fora da rede local: o celular e o PC precisam estar no mesmo Wi-Fi.
+- Cadastro aberto ao público: só entra quem recebe um convite.
 - iOS, macOS, Linux.
 - Edição de botões no celular (o celular só executa e tem configurações locais).
 - Macros de múltiplos passos, pastas/subpáginas, sliders (volume absoluto), integração OBS/Spotify.
-- Instalador, app de bandeja (system tray) e TLS (ver pós-MVP).
+- Instalador, app de bandeja (system tray), atualização automática e TLS na rede local (ver pós-MVP).
 
 ## 4. Usuário e cenários
 
-**Usuário principal:** o próprio desenvolvedor (uso pessoal), no PC com Windows e o Galaxy A10 em um suporte na mesa.
+**Usuário principal:** o próprio desenvolvedor, no PC com Windows e o Galaxy A10 em um suporte na mesa. É também o **administrador**: convida os outros.
+
+**Amigos convidados:** têm o próprio PC com Windows e o próprio Android, e não programam. Instalam tudo pela página "Baixar o app".
 
 | # | Cenário |
 |---|---|
@@ -54,15 +58,19 @@ Toda a comunicação ocorre pela **rede Wi-Fi local**. Não há nuvem nem conta 
 | C2 | Antes de levantar, toca em **Bloquear PC**. |
 | C3 | Toca em **Gravar tela** para iniciar/parar uma gravação. |
 | C4 | Na web, arrasta **Calculadora** da biblioteca para a grade, troca a cor e o ícone; o celular atualiza na hora. |
-| C5 | Troca de celular: gera novo QR, pareia, e revoga o aparelho antigo. |
-| C6 | O PC reinicia: o celular mostra o layout em cache como "offline" e reconecta sozinho quando o servidor volta. |
+| C5 | Troca de celular: escaneia o QR da web no novo e remove o antigo. |
+| C6 | O PC reinicia: o celular mostra o último deck como "sem conexão" e reconecta sozinho quando o programa volta. |
+| C7 | Convida um amigo: ele cria a conta, baixa o programa e o app, vincula o PC e usa o próprio deck. |
+| C8 | A internet cai no meio de uma live: os botões continuam funcionando. |
 
 ## 5. Escopo do MVP
 
 **Dentro:**
-- Central web completa de configuração (páginas, botões, biblioteca, dispositivos, atividade).
+- Contas por convite, com recuperação de senha.
+- Central web completa de configuração (páginas, botões, biblioteca, dispositivos, atividade), online.
 - App mobile que exibe a grade, executa ações, mostra status e funciona com cache offline (somente visualização).
-- Servidor local com SQLite, API REST, canal em tempo real, pareamento por QR e executores Windows.
+- Programa do PC com cópia local do deck, vínculo à conta e executores Windows.
+- APK e programa do PC para baixar, gerados automaticamente a cada versão.
 - Biblioteca inicial com **65 botões prontos** (§7).
 - Tema escuro único, micro animações, vibração opcional e indicadores de status.
 - Testes automatizados desde o começo e CI.
@@ -73,54 +81,63 @@ Toda a comunicação ocorre pela **rede Wi-Fi local**. Não há nuvem nem conta 
 
 Prioridade: **P0** = MVP obrigatório · **P1** = MVP desejável · **P2** = pós-MVP próximo.
 
+### 6.0 Contas (RF-C)
+| ID | Requisito | Prior. |
+|---|---|---|
+| RF-C01 | Criar conta com nome, e-mail, senha e um convite de uso único. A primeira conta é a do administrador. | P0 |
+| RF-C02 | Entrar e sair, na web e no celular. A sessão continua depois de fechar. | P0 |
+| RF-C03 | Recuperar a senha por e-mail e trocá-la em Configurações; trocar encerra as outras sessões. | P0 |
+| RF-C04 | Administrador cria, lista e cancela convites. | P0 |
+| RF-C05 | Cada pessoa vê e edita só o próprio deck, PCs, celulares e atividade. | P0 |
+| RF-C06 | Vincular um PC com um código conferido na web; renomear e desvincular. | P0 |
+| RF-C07 | Página pública para baixar o APK e o programa do PC, com instruções curtas. | P0 |
+
 ### 6.1 Mobile (RF-M)
 | ID | Requisito | Prior. |
 |---|---|---|
-| RF-M01 | Parear escaneando o QR Code exibido na central web. | P0 |
+| RF-M01 | Entrar na conta escaneando o QR Code da central web ou com e-mail e senha. | P0 |
 | RF-M02 | Exibir a grade da página atual com ícone/imagem, cor e rótulo de cada botão. | P0 |
 | RF-M03 | Navegar entre páginas por deslize horizontal, com indicador de página. | P0 |
-| RF-M04 | Ao tocar, mostrar micro animação **imediata** e enviar o pedido de execução ao servidor. | P0 |
+| RF-M04 | Ao tocar, mostrar micro animação **imediata** e enviar o pedido de execução ao PC. | P0 |
 | RF-M05 | Exibir o estado do botão: *executando → sucesso / erro*. | P0 |
 | RF-M06 | Exibir status de conexão: *conectado / reconectando / offline*. | P0 |
 | RF-M07 | Offline: mostrar o último layout em cache, botões desabilitados, toque não executa nada. | P0 |
 | RF-M08 | Atualizar o layout em tempo real quando alterado na web. | P0 |
 | RF-M09 | Vibração ao tocar, com opção de ligar/desligar. | P0 |
 | RF-M10 | Manter a tela ligada enquanto o painel está aberto (opção). | P1 |
-| RF-M11 | Esquecer o servidor e refazer o pareamento. | P0 |
-| RF-M12 | Código de pareamento manual (fallback se a câmera falhar). A tela foi antecipada para a Fase 1, com dados simulados; o suporte no servidor continua P2. | P2 |
+| RF-M11 | Escolher o PC (automático se houver um só), trocar de PC e sair da conta. | P0 |
 
 ### 6.2 Web (RF-W)
 | ID | Requisito | Prior. |
 |---|---|---|
-| RF-W01 | Primeiro acesso: definir o PIN de administrador (somente a partir do próprio PC). | P0 |
-| RF-W02 | Login por PIN, com bloqueio progressivo após tentativas erradas. | P0 |
+| RF-W01 · RF-W02 | Substituídos por RF-C01 a RF-C03: o PIN saiu com a central local. | — |
 | RF-W03 | Páginas: criar, renomear, reordenar, excluir; tamanho da grade com **mínimo 2×3** e máximo configurável. | P0 |
 | RF-W04 | Editor visual: adicionar, mover/trocar (drag and drop) e remover botões na grade. | P0 |
 | RF-W05 | Editar botão: rótulo, **ícone** (set embutido) ou **imagem** (upload), **cor** e ação. | P0 |
 | RF-W06 | Biblioteca com os 65 botões iniciais (§7), favoritos e botões personalizados; adicionar à grade por arrastar ou clique. | P0 |
 | RF-W07 | Criar botão personalizado a partir dos tipos: atalho de teclado, abrir app, abrir URL, mídia, sistema. | P0 |
-| RF-W08 | Pareamento: gerar QR (expira em 2 min, uso único); listar dispositivos (nome, última conexão, online/offline); renomear; revogar. | P0 |
+| RF-W08 | Celulares: gerar o QR de entrada (expira em 2 min, uso único); listar (nome, última conexão, online/offline); renomear; remover. | P0 |
 | RF-W09 | Atividade: lista das últimas ações executadas (dispositivo, botão, resultado, duração). | P1 |
 | RF-W10 | Prévia de como a página aparece no celular. | P1 |
-| RF-W11 | "Testar agora": executar a ação do botão a partir do editor. | P1 |
+| RF-W11 | Retirado: "Testar agora" exigiria que a nuvem mandasse o PC executar. O teste é no celular. | — |
 | RF-W12 | Alterações refletidas em tempo real no celular e em outras abas. | P0 |
-| RF-W13 | Exportar/importar configuração (JSON). | P2 |
+| RF-W13 | Exportar e importar o deck (JSON). | P0 |
 
-### 6.3 Server (RF-S)
+### 6.3 Programa do PC (RF-S)
 | ID | Requisito | Prior. |
 |---|---|---|
-| RF-S01 | Persistir configuração em SQLite (fonte da verdade). | P0 |
-| RF-S02 | Expor API REST e canal em tempo real na rede local. | P0 |
+| RF-S01 | Guardar em SQLite uma cópia do deck da conta e continuar funcionando sem internet. | P0 |
+| RF-S02 | Entregar o deck e receber os toques na rede local. | P0 |
 | RF-S03 | Executar ações no Windows por um **catálogo fechado** de tipos. | P0 |
-| RF-S04 | Autenticar dispositivos por token individual e permitir revogação imediata. | P0 |
-| RF-S05 | Servir a aplicação web (build estático). | P1 |
-| RF-S06 | Registrar atividade (log de ações com retenção de 30 dias). | P1 |
-| RF-S07 | Informar interfaces de rede disponíveis para o QR de pareamento. | P0 |
+| RF-S04 | Aceitar só os celulares da conta dona do PC, com revogação imediata. | P0 |
+| RF-S05 | Retirado: quem entrega a web é a nuvem. | — |
+| RF-S06 | Contar os toques à conta (30 dias), mesmo depois de uma queda. | P1 |
+| RF-S07 | Informar à conta o endereço do PC na rede, e de novo se ele mudar. | P0 |
 | RF-S08 | Aceitar conexões apenas de IPs de rede privada e loopback. | P0 |
 
 ## 7. Biblioteca inicial (65 botões)
 
-A biblioteca fica no banco. Os itens abaixo são os padrões: o servidor os atualiza a cada início a partir de `packages/shared/src/default-library.ts`, e eles não podem ser editados nem excluídos. Os botões personalizados e os favoritos também ficam no banco e nunca são tocados por essa atualização.
+A biblioteca fica no banco. Os itens abaixo são os padrões: a nuvem os atualiza a cada início a partir de `packages/shared/src/default-library.ts`, e eles não podem ser editados nem excluídos. Os botões personalizados e os favoritos também ficam no banco e nunca são tocados por essa atualização.
 
 | # | Botão | Categoria | Ação |
 |---|---|---|---|
@@ -210,23 +227,27 @@ Desligar/Reiniciar ficam de fora do MVP por serem destrutivos; entrarão depois 
 | RNF-02 | Desempenho | Latência toque → ação no PC: p95 ≤ 250 ms em Wi-Fi local. |
 | RNF-03 | Desempenho | Animações a 60 fps no Galaxy A10 (hardware modesto). |
 | RNF-04 | Desempenho | Abertura do app (cold start) ≤ 3 s até a grade em cache. |
-| RNF-05 | Segurança | Cliente nunca envia comandos; só o ID do botão. Detalhes em ARCHITECTURE §8. |
-| RNF-06 | Segurança | Tokens guardados apenas como hash no servidor e em armazenamento seguro no celular. |
-| RNF-07 | Confiabilidade | Reconexão automática com backoff; servidor tolera reinício sem perder dados. |
+| RNF-05 | Segurança | Cliente nunca envia comandos; só o ID do botão. A nuvem não tem como mandar executar. Detalhes em ARCHITECTURE §9. |
+| RNF-06 | Segurança | Senhas com Argon2id; tokens só como hash na nuvem e em armazenamento seguro no celular. HTTPS obrigatório fora da rede local. |
+| RNF-07 | Confiabilidade | Reconexão automática com backoff. Com a nuvem fora do ar, os toques continuam. |
 | RNF-08 | Usabilidade | Alvo de toque ≥ 48 dp; contraste conforme DESIGN §7. |
 | RNF-09 | Compatibilidade | Windows 10/11 (alvo principal: 11); Android do A10 (validar versão); Chrome/Edge/Firefox recentes. |
-| RNF-10 | Privacidade | Dados 100% locais; sem telemetria. |
+| RNF-10 | Privacidade | Na nuvem, só o necessário: nome, e-mail, hash da senha, deck, PCs, celulares e 30 dias de toques. Sem telemetria e sem terceiros além da hospedagem. |
 | RNF-11 | Qualidade | Testes unitários, integração, componentes e E2E; CI obrigatório. |
 | RNF-12 | Manutenibilidade | Contratos únicos em `packages/shared`; código específico do Windows isolado em um adapter. |
 | RNF-13 | i18n | UI em pt-BR, com textos centralizados para facilitar o inglês. |
 
 ## 9. Fluxos principais
 
-**Pareamento:** Web › "Parear dispositivo" → QR com endereço do PC e código único → App escaneia → servidor valida e devolve token → app guarda o token e conecta → aparece em "Dispositivos".
+**Entrar no grupo:** o administrador cria um convite → o amigo abre o link e cria a conta → baixa o programa do PC e o app.
 
-**Executar botão:** toque → animação local → pedido ao servidor → servidor valida token, busca a ação do botão no banco e executa → resposta *ok/erro* → estado de sucesso/erro no botão → registro na atividade.
+**Vincular o PC:** o programa abre a web com um código → a pessoa confere e aceita → o PC copia o deck.
 
-**Editar layout:** Web altera → servidor valida e grava (revisão +1) → notifica dispositivos → celular busca o layout novo e redesenha.
+**Entrar no celular:** Web › Dispositivos › "Conectar celular" → QR com um código único → o app escaneia, entra na conta e conecta ao PC. Ou e-mail e senha.
+
+**Executar botão:** toque → animação local → pedido ao PC, pelo Wi-Fi → o programa confere o token, busca a ação na cópia do deck e executa → resposta *ok/erro* → estado de sucesso/erro no botão → registro na atividade.
+
+**Editar layout:** Web altera → a nuvem valida e grava (revisão +1) → avisa os PCs da conta → cada PC copia o deck e avisa o celular, que redesenha.
 
 **Offline:** perda de conexão → status "offline", botões desabilitados, layout em cache → reconexão automática → status volta a "conectado".
 
@@ -236,7 +257,8 @@ Desligar/Reiniciar ficam de fora do MVP por serem destrutivos; entrarão depois 
 - Latência p95 dentro da meta, medida e documentada.
 - CI verde; cobertura mínima definida em RULES §9.
 - Os 65 botões validados manualmente no Windows (checklist em TASKS).
-- Documentação completa (estes 5 arquivos + README) e ADRs registrados.
+- Um amigo cria a conta, instala tudo e executa uma ação sem ajuda além da página de download.
+- Documentação completa (PRD, ARCHITECTURE, DESIGN, RULES, TASKS, PUBLICAR e README) e ADRs registrados.
 
 ## 11. Riscos
 
@@ -251,33 +273,36 @@ Desligar/Reiniciar ficam de fora do MVP por serem destrutivos; entrarão depois 
 | Roteador com isolamento de clientes / perfil de rede Pública / firewall | Celular não alcança o PC | Guia de troubleshooting + script de regra de firewall. |
 | Desenvolver UI com mocks e divergir do server real | Retrabalho | Contratos compartilhados (zod) e spikes de risco antes da UI. |
 | Server dentro do WSL2 não controla o Windows nem é alcançável facilmente | Ações não executam | Rodar o server no **Windows nativo**. |
+| A nuvem grátis dorme após 15 min e leva até 1 min para acordar | Web lenta na primeira abertura | Um PC ligado a mantém acordada; as telas explicam a espera; os toques não dependem dela. |
+| Os limites grátis do Render e do Turso podem mudar | A web pode parar | O banco roda em arquivo comum: dá para mudar de hospedagem. |
+| Windows e Android avisam que o programa é desconhecido | O amigo desiste de instalar | Passo a passo em `/baixar`. |
+| Alguém invade a nuvem | Decks alterados | Ela não executa nada; o PC confere cada ação no catálogo fechado. |
 
 ## 12. Premissas (confirmar)
 
 - **P-01 (decidida):** a grade de uma página nova é de **4 colunas × 3 linhas (12 botões)**, a mesma do painel do celular em paisagem.
-- **P-02:** No MVP o celular não edita botões; só executa e tem configurações locais (vibração, tela ligada, esquecer servidor).
+- **P-02:** No MVP o celular não edita botões; só executa e tem configurações locais (vibração, indicador de status, trocar de PC).
 - **P-03 (validada):** NestJS, Drizzle + better-sqlite3 e pnpm workspaces (ver ARCHITECTURE).
 - **P-04:** Código, commits e testes em inglês; documentação e UI em português.
-- **P-05:** O servidor roda na sessão do usuário (não como serviço do Windows).
+- **P-05:** O programa do PC roda na sessão do usuário (não como serviço do Windows).
 - **P-06:** Limite máximo de grade sugerido: 8 colunas × 12 linhas.
 
 ## 13. Pós-MVP (ordem sugerida)
 
-1. App de bandeja + inicialização com o Windows (Electron ou Tauri).
-2. TLS com certificado autoassinado e *pinning* via QR.
+1. App de bandeja + inicialização com o Windows (Electron ou Tauri) e atualização automática.
+2. TLS na rede local, com certificado autoassinado e *pinning*.
 3. Edição de botões pelo celular.
 4. Volume absoluto/sliders, integração OBS WebSocket, integração com player de mídia.
 5. Pastas/subpáginas e macros de múltiplos passos.
 6. Comando personalizado com allowlist e confirmação.
-7. Importar/exportar configuração, undo/redo.
-8. Código de pareamento manual.
+7. Desfazer e refazer; decks diferentes por PC.
+8. Confirmação de e-mail e entrada com o Google.
 9. Versão em inglês (docs + UI).
-10. Nuvem/contas (futuro distante).
+10. Toque pela internet.
 11. Adapters para macOS/Linux.
 
 ## 14. Questões em aberto
 
-- Nome e ícone oficiais do app no celular (logo será criado pelo Pedro; entrega descrita em DESIGN §6.1).
 - Licença do repositório (para portfólio, ex.: MIT).
 - Quando traduzir para inglês: só docs ou docs + UI.
 
@@ -285,7 +310,10 @@ Desligar/Reiniciar ficam de fora do MVP por serem destrutivos; entrarão depois 
 
 - **Botão:** célula da grade com aparência e uma ação.
 - **Página:** conjunto de botões com um tamanho de grade.
-- **Ação:** o que o servidor executa no Windows (tipos fechados).
+- **Ação:** o que o programa do PC executa no Windows (tipos fechados).
 - **Biblioteca:** catálogo de botões prontos (somente leitura) e os seus botões personalizados.
-- **Dispositivo:** celular pareado, identificado por token.
+- **Conta:** uma pessoa, com um deck, os próprios PCs e os próprios celulares.
+- **Convite:** link de uso único que cria uma conta. Só o administrador gera.
+- **PC vinculado:** computador autorizado pela conta, identificado por token.
+- **Dispositivo:** celular que entrou na conta, identificado por token.
 - **Revisão (revision):** contador que aumenta a cada mudança de layout; usado para sincronizar e validar o cache.

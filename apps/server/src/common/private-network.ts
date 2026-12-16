@@ -3,7 +3,7 @@ import type { IncomingMessage } from 'node:http';
 import { BlockList, isIPv4 } from 'node:net';
 import type { ApiErrorBody } from '@tapdeck/shared';
 
-// Loopback e faixas privadas (ARCHITECTURE §8.1). O servidor escuta só em IPv4.
+// Loopback e faixas privadas (ARCHITECTURE §9.2). O servidor escuta só em IPv4.
 const local = new BlockList();
 local.addSubnet('127.0.0.0', 8);
 local.addSubnet('10.0.0.0', 8);
