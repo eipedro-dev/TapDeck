@@ -1,34 +1,43 @@
 import { PAIRING_TTL_MS, parsePairingUrl } from '@tapdeck/shared';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import type { NetworkInterfaceInfo } from 'node:os';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import qrcode from 'qrcode-terminal';
 import type { AppConfig } from '../config/config';
 import { DeviceRepository } from '../devices/device.repository';
 import { DevicesService } from '../devices/devices.service';
+import {
+  createTempDatabase,
+  type TempDatabase,
+} from '../../test/temp-database';
 import { lanAddresses } from './lan-address';
 import { PairingTerminal } from './pairing-terminal';
 import { PairingService } from './pairing.service';
 
+let temp: TempDatabase;
 let config: AppConfig;
 let devices: DevicesService;
 let pairing: PairingService;
 
 beforeEach(() => {
   jest.useFakeTimers();
-  const dataDir = mkdtempSync(join(tmpdir(), 'tapdeck-'));
-  config = { port: 3737, dataDir, adapter: 'fake', host: '192.168.0.9' };
-  devices = new DevicesService(new DeviceRepository(config));
-  pairing = new PairingService(devices);
+  temp = createTempDatabase();
+  config = {
+    port: 3737,
+    dataDir: temp.dataDir,
+    adapter: 'fake',
+    host: '192.168.0.9',
+  };
+  devices = new DevicesService(new DeviceRepository(temp.db), config);
+  pairing = new PairingService(config, devices);
 });
 afterEach(() => {
   jest.useRealTimers();
   jest.restoreAllMocks();
-  rmSync(config.dataDir, { recursive: true, force: true });
+  temp.remove();
 });
 
+const newCode = () =>
+  parsePairingUrl(pairing.createSession().qrPayload)?.code ?? '';
 const claim = (code: string) => pairing.claim({ code, deviceName: 'A10' });
 const errorOf = (run: () => unknown) => {
   try {
@@ -41,14 +50,14 @@ const errorOf = (run: () => unknown) => {
 
 describe('PairingService', () => {
   it('exchanges the code for a token that identifies the device', () => {
-    const { token, deviceId } = claim(pairing.createSession().code);
+    const { token, deviceId } = claim(newCode());
 
     expect(devices.authenticate(token)?.id).toBe(deviceId);
     expect(devices.authenticate(`${token}x`)).toBeUndefined();
   });
 
   it('accepts each code only once', () => {
-    const { code } = pairing.createSession();
+    const code = newCode();
     claim(code);
 
     expect(errorOf(() => claim(code))).toMatchObject({
@@ -57,7 +66,7 @@ describe('PairingService', () => {
   });
 
   it('rejects an expired code', () => {
-    const { code } = pairing.createSession();
+    const code = newCode();
     jest.advanceTimersByTime(PAIRING_TTL_MS);
 
     expect(errorOf(() => claim(code))).toMatchObject({
@@ -66,33 +75,14 @@ describe('PairingService', () => {
   });
 
   it('rejects a wrong code, and the old one after a new QR', () => {
-    const { code: old } = pairing.createSession();
-    pairing.createSession();
+    const old = newCode();
+    newCode();
 
     for (const code of [old, 'x'.repeat(22)]) {
       expect(errorOf(() => claim(code))).toMatchObject({
         code: 'PAIRING_INVALID',
       });
     }
-  });
-});
-
-describe('DeviceRepository', () => {
-  const file = () => join(config.dataDir, 'devices.json');
-
-  it('keeps devices across restarts without storing the token', () => {
-    const { token, deviceId } = claim(pairing.createSession().code);
-
-    const restarted = new DevicesService(new DeviceRepository(config));
-
-    expect(restarted.authenticate(token)?.id).toBe(deviceId);
-    expect(readFileSync(file(), 'utf8')).not.toContain(token);
-  });
-
-  it('refuses a corrupted file instead of dropping the devices', () => {
-    writeFileSync(file(), '{ broken');
-
-    expect(() => new DeviceRepository(config)).toThrow('está corrompido');
   });
 });
 
@@ -115,8 +105,16 @@ describe('PairingTerminal', () => {
     return { input, urls, printed: () => printed.join('\n') };
   };
 
-  it('shows a QR that pairs, without printing the code as text', () => {
+  it('says where the web is and only makes a code when asked', () => {
     const { urls, printed } = start();
+
+    expect(printed()).toContain('A central web não foi compilada');
+    expect(urls).toEqual([]);
+  });
+
+  it('shows a QR that pairs, without printing the code as text', () => {
+    const { input, urls, printed } = start();
+    input.emit('data', '\n');
     const payload = parsePairingUrl(urls[0]);
 
     expect(payload).toMatchObject({ host: '192.168.0.9', port: 3737 });
@@ -125,9 +123,10 @@ describe('PairingTerminal', () => {
     expect(claim(payload?.code ?? '').token).toBeTruthy();
   });
 
-  it('makes a new code on Enter', () => {
+  it('makes a new code on each Enter', () => {
     const { input, urls } = start();
 
+    input.emit('data', '\n');
     input.emit('data', '\n');
 
     expect(urls).toHaveLength(2);

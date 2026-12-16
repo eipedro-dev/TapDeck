@@ -26,14 +26,21 @@ export async function findApp(
     const registered = await lookup.registeredPath(value);
     if (registered && (await lookup.exists(registered))) return registered;
 
-    const name = win32.parse(value).name.toLowerCase();
+    const name = shortcutName(value);
     const shortcut = (await lookup.startMenuShortcuts()).find(
-      (file) => win32.parse(file).name.toLowerCase() === name,
+      (file) => shortcutName(file) === name,
     );
     if (shortcut) return shortcut;
   }
   throw new Error(`Application not found: ${value}`);
 }
+
+/** Nome sem extensão. Alguns instaladores acrescentam a arquitetura: "OBS Studio (64bit)". */
+const shortcutName = (file: string): string =>
+  win32
+    .parse(file)
+    .name.toLowerCase()
+    .replace(/ \((64|32)[ -]?bit\)$/, '');
 
 /** Extrai o caminho da saída do `reg query`, cujo rótulo muda com o idioma do Windows. */
 export function parseRegistryValue(output: string): string | undefined {

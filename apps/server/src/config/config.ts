@@ -1,5 +1,5 @@
 import { homedir, hostname } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { z } from 'zod';
 
 export const DEFAULT_PORT = 3737;
@@ -11,12 +11,17 @@ const EnvSchema = z.object({
   TAPDECK_HOST: z.ipv4().optional(),
 });
 
+/** Build da central web. O caminho é o mesmo a partir de `src/config` e de `dist/config`. */
+const WEB_DIR = resolve(__dirname, '../../../web/dist');
+
 export interface AppConfig {
   port: number;
   dataDir: string;
   adapter: 'windows' | 'fake';
   /** IP anunciado no QR. Sem valor, é detectado pelas interfaces de rede. */
   host?: string;
+  /** Pasta com a central web compilada. Sem ela, só a API responde. */
+  webDir?: string;
 }
 
 /** Nome do PC mostrado no celular. */
@@ -40,5 +45,6 @@ export function loadConfig(
     adapter:
       data.TAPDECK_ADAPTER ?? (platform === 'win32' ? 'windows' : 'fake'),
     host: data.TAPDECK_HOST,
+    webDir: WEB_DIR,
   };
 }

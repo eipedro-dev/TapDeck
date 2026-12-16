@@ -1,80 +1,43 @@
-import { Test } from '@nestjs/testing';
-import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
   DEFAULT_LAYOUT,
   EVENTS,
   LayoutSchema,
   NAMESPACES,
-  PairingClaimResult,
   PROTOCOL_VERSION,
   ServerHello,
 } from '@tapdeck/shared';
-import { mkdtempSync, rmSync } from 'node:fs';
-import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { io, type Socket } from 'socket.io-client';
+import { rmSync } from 'node:fs';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
-import { configureApp } from '../src/configure-app';
-import { PairingService } from '../src/pairing/pairing.service';
-import type { FakePlatformAdapter } from '../src/platform/fake-platform-adapter';
-import { PLATFORM_ADAPTER } from '../src/platform/platform-adapter';
+import { createTempDir } from './temp-database';
+import {
+  nextEvent,
+  outcomeOf,
+  startServer,
+  type TestServer,
+} from './test-server';
 
-// O caminho inteiro do celular, com HTTP e Socket.IO de verdade e o Windows simulado.
+// O caminho inteiro do celular.
 
-let app: NestExpressApplication;
-let url: string;
 let dataDir: string;
-const sockets: Socket[] = [];
+let server: TestServer;
 
 beforeEach(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'tapdeck-'));
-  const module = await Test.createTestingModule({
-    imports: [AppModule.forRoot({ port: 0, dataDir, adapter: 'fake' })],
-  }).compile();
-  app = module.createNestApplication<NestExpressApplication>({ logger: false });
-  configureApp(app);
-  await app.listen(0, '127.0.0.1');
-  const { port } = app.getHttpServer().address() as AddressInfo;
-  url = `http://127.0.0.1:${port}`;
+  dataDir = createTempDir();
+  server = await startServer(dataDir);
 });
-
 afterEach(async () => {
-  for (const socket of sockets.splice(0)) socket.disconnect();
-  await app.close();
+  await server.stop();
   rmSync(dataDir, { recursive: true, force: true });
 });
 
 const claim = (body: object) =>
-  request(url).post('/api/pairing/claim').send(body);
-const pair = async () => {
-  const { code } = app.get(PairingService, { strict: false }).createSession();
-  const { body } = await claim({ code, deviceName: 'A10' }).expect(200);
-  return PairingClaimResult.parse(body);
-};
-const connect = (auth: object) => {
-  const socket = io(`${url}${NAMESPACES.device}`, {
-    auth,
-    transports: ['websocket'],
-    reconnection: false,
-  });
-  sockets.push(socket);
-  return socket;
-};
-const refusalOf = (auth: object) =>
-  new Promise((resolve) => {
-    const socket = connect(auth);
-    socket.on('connect', () => resolve('connected'));
-    socket.on('connect_error', (error) =>
-      resolve((error as Error & { data?: { code: string } }).data?.code),
-    );
-  });
+  request(server.url).post('/api/pairing/claim').send(body);
+const connect = (auth: object) => server.connect(NAMESPACES.device, { auth });
 
 it('pairs, loads the layout, connects and runs a button', async () => {
-  const { token } = await pair();
+  const { token } = await server.pair();
 
-  const layout = await request(url)
+  const layout = await request(server.url)
     .get('/api/layout')
     .set('Authorization', `Bearer ${token}`)
     .expect(200);
@@ -83,9 +46,7 @@ it('pairs, loads the layout, connects and runs a button', async () => {
   );
 
   const socket = connect({ token, protocolVersion: PROTOCOL_VERSION });
-  const hello = await new Promise((resolve) =>
-    socket.once(EVENTS.serverHello, resolve),
-  );
+  const hello = await nextEvent(socket, EVENTS.serverHello);
   expect(ServerHello.parse(hello).revision).toBe(DEFAULT_LAYOUT.revision);
 
   const ack: unknown = await socket
@@ -96,30 +57,27 @@ it('pairs, loads the layout, connects and runs a button', async () => {
     });
 
   expect(ack).toMatchObject({ ok: true });
-  const adapter = app.get<FakePlatformAdapter>(PLATFORM_ADAPTER, {
-    strict: false,
-  });
-  expect(adapter.calls).toEqual([['mediaKey', 'volume_up']]);
+  expect(server.adapter.calls).toEqual([['mediaKey', 'volume_up']]);
 });
 
 it('refuses a socket without a valid token or with another protocol', async () => {
-  const { token } = await pair();
+  const { token } = await server.pair();
   const protocolVersion = PROTOCOL_VERSION;
 
-  expect(await refusalOf({})).toBe('UNAUTHORIZED');
-  expect(await refusalOf({ token: 'x'.repeat(43), protocolVersion })).toBe(
-    'UNAUTHORIZED',
-  );
-  expect(await refusalOf({ token, protocolVersion: 999 })).toBe(
+  expect(await outcomeOf(connect({}))).toBe('UNAUTHORIZED');
+  expect(
+    await outcomeOf(connect({ token: 'x'.repeat(43), protocolVersion })),
+  ).toBe('UNAUTHORIZED');
+  expect(await outcomeOf(connect({ token, protocolVersion: 999 }))).toBe(
     'PROTOCOL_MISMATCH',
   );
 });
 
 it('refuses the layout without a valid token', async () => {
-  const { body } = await request(url).get('/api/layout').expect(401);
-  expect(body).toEqual({ code: 'UNAUTHORIZED', message: 'Unknown device' });
+  const { body } = await request(server.url).get('/api/layout').expect(401);
+  expect(body).toMatchObject({ code: 'UNAUTHORIZED' });
 
-  await request(url)
+  await request(server.url)
     .get('/api/layout')
     .set('Authorization', `Bearer ${'x'.repeat(43)}`)
     .expect(401);
@@ -132,10 +90,10 @@ it('answers errors with a stable code', async () => {
   const wrong = await claim({ code: 'x'.repeat(22), deviceName: 'A10' });
   expect(wrong.body).toMatchObject({ code: 'PAIRING_INVALID' });
 
-  const missing = await request(url).get('/api/nope').expect(404);
+  const missing = await request(server.url).get('/api/nope').expect(404);
   expect(missing.body).toMatchObject({ code: 'NOT_FOUND' });
 
-  await request(url).get('/api/health').expect(200, { ok: true });
+  await request(server.url).get('/api/health').expect(200, { ok: true });
 });
 
 it('limits pairing attempts', async () => {

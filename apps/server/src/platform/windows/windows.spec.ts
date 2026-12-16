@@ -116,6 +116,15 @@ describe('findApp', () => {
     await expect(findApp('figma.exe', lookup())).rejects.toThrow('not found');
   });
 
+  it('ignores the architecture some installers add to the shortcut', async () => {
+    const shortcut = 'C:\\Menu\\OBS Studio (64bit).lnk';
+    const startMenuShortcuts = () => Promise.resolve([shortcut]);
+
+    expect(
+      await findApp('OBS Studio.lnk', lookup({ startMenuShortcuts })),
+    ).toBe(shortcut);
+  });
+
   it('refuses a relative path', async () => {
     await expect(findApp('..\\steam.exe', lookup())).rejects.toThrow(
       'not found',

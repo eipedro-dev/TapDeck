@@ -21,6 +21,7 @@ export class ApiException extends HttpException {
   constructor(
     readonly code: ErrorCode,
     message: string,
+    readonly details?: unknown,
   ) {
     super(message, STATUS[code]);
   }
