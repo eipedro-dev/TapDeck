@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import type { Layout } from "@tapdeck/shared";
+import type { Device, Layout } from "@tapdeck/shared";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { KEYS } from "@/api/queries";
 import type { RealtimeStatus } from "@/api/realtime";
@@ -23,7 +23,13 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         // Conectou: algo pode ter mudado enquanto não havia conexão. Caiu: a sessão pode ter
         // terminado. Nos dois casos, vale conferir.
         if (next === "connected") void queryClient.invalidateQueries();
-        if (next === "offline") reload(KEYS.auth);
+        if (next === "offline") {
+          reload(KEYS.auth);
+          // Sem o servidor, nenhum celular controla o PC.
+          queryClient.setQueryData<Device[]>(KEYS.devices, (devices) =>
+            devices?.map((device) => ({ ...device, online: false })),
+          );
+        }
       },
       onLayoutChanged: (revision) => {
         // Mudança feita aqui e ainda em andamento: o deck já recarrega quando ela terminar.

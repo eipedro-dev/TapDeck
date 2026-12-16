@@ -28,6 +28,16 @@ describe("devices", () => {
     expect(offline.getByText("01/12/2026")).toBeInTheDocument();
   });
 
+  it("shows the phone as disconnected while the server is off", async () => {
+    const server = await openDevices();
+    const card = within(await screen.findByRole("article", { name: "Galaxy A10" }));
+    expect(card.getByText("Conectado")).toBeInTheDocument();
+    act(() => server.emit((listener) => listener.onStatus("offline")));
+    expect(await card.findByText("Desconectado")).toBeInTheDocument();
+    act(() => server.emit((listener) => listener.onStatus("connected")));
+    expect(await card.findByText("Conectado")).toBeInTheDocument();
+  });
+
   it("renames a phone", async () => {
     const { api } = await openDevices();
     await screen.findByRole("article", { name: "Galaxy A10" });

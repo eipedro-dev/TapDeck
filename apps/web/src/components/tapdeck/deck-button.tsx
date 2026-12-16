@@ -87,7 +87,7 @@ export function EmptySlot({ index, onClick, ...dragProps }: EmptySlotProps) {
       type="button"
       aria-label={`Adicionar botão na posição ${index + 1}`}
       onClick={onClick}
-      className="group flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-input bg-background/35 p-2 text-muted-foreground transition hover:border-primary/60 hover:bg-orange-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="group flex h-full w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-input bg-background/35 p-2 text-muted-foreground transition hover:border-primary/60 hover:bg-orange-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       {...dragProps}
     >
       <Plus className="h-5 w-5 transition-transform group-hover:rotate-90" />
