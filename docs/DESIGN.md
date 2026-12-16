@@ -55,6 +55,7 @@ Sem aprovação do verde, o sucesso usa ícone de check em branco + texto, sem c
 
 ### 2.3.1 Cor do botão do usuário
 - Sugestões (swatches): paleta do DS (laranja, cinzas, branco) + campo HEX livre.
+- Cor do **rótulo**: preto ou branco, à escolha da pessoa (`labelColor`); a web avisa quando o contraste fica abaixo de 3:1. Sem escolha, vale a automática, abaixo.
 - Cor do **rótulo/ícone** automática por luminância da cor escolhida: claro sobre fundo escuro, `#0A0A0A` sobre fundo claro (inclui o laranja, ver §7).
 - Cor padrão de um botão novo: `color-gray-700` com ícone branco.
 
@@ -120,6 +121,7 @@ Sem aprovação do verde, o sucesso usa ícone de check em branco + texto, sem c
 - Pesos: **Outline** é o padrão (botões, navegação, ações); **Filled** para estado ativo/selecionado (item atual do menu, seleção no editor) e para o check de sucesso. Regra única, aplicada de forma consistente.
 - Cor: sempre herdada de token (`currentColor`); nunca hex solto.
 - **Registro curado de ícones.** O seletor de ícone do botão **não** expõe os 2.600+ ícones. Um arquivo `icon-registry` em `packages/shared` lista só os **nomes** (~150–250 ícones úteis: mídia, sistema, janelas, apps, edição, rede, captura). Cada app mapeia nome → componente. Motivos: os pacotes são *tree-shakeable* (só funciona importando por nome), o bundle do mobile precisa ficar leve no A10 e a busca na web fica relevante. O banco guarda só o nome (`icon_ref`); nome fora do registro cai num ícone padrão. Um teste de paridade garante que todo nome do registro existe nos mapas da web e do mobile. Ampliar o registro depois é trivial.
+- **Logotipos:** 19 marcas (Chrome, Spotify, Discord...) usam o logotipo oficial em vez de um ícone Reicon. A fonte é `apps/web/public/assets/icons`; `pnpm build:brand-icons` gera as versões de 192 px do celular, e um teste avisa se faltar alguma. O botão fica com fundo sólido `#191919`, sem gradiente, para preservar a marca; nos botões da biblioteca esse fundo é fixo. Trocar o logotipo por outro ícone libera a cor.
 - Imagem personalizada: PNG/JPG/WebP convertida para **256×256 WebP**, ≤ 1 MB; exibida com `cover` e raio do botão. SVG fora do MVP.
 - Logo/ícone do app: será criado por você; entrega esperada em §6.1.
 
@@ -193,12 +195,12 @@ Orientação travada em **paisagem**.
 ┌────────────────────────────────────────────────────────────────┐
 │ Tapdeck     Painel · Biblioteca · Dispositivos · Atividade     │
 ├──────────────┬───────────────────────────────┬─────────────────┤
-│ Páginas      │  "Principal"  4×6             │ Inspetor        │
+│ Páginas      │  "Principal"  4×3             │ Inspetor        │
 │ ▸ Principal  │  ┌──┬──┬──┬──┐                │ Rótulo [      ] │
 │   Mídia      │  │  │  │  │  │  arrastar      │ Ícone / Imagem  │
 │   + Nova     │  └──┴──┴──┴──┘  para trocar   │ Cor  ● ● ● ●    │
 │ Biblioteca ▾ │  [Prévia do celular]          │ Ação [        ] │
-│ (24 botões)  │                               │ [Testar agora]  │
+│ (52 botões)  │                               │ [Testar agora]  │
 └──────────────┴───────────────────────────────┴─────────────────┘
 ```
 

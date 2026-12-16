@@ -42,9 +42,9 @@ Princípios:
 | Monorepo | **pnpm workspaces** (Turborepo só se o cache de build fizer falta) | Simples, rápido, sem camada extra. | Proposta |
 | Linguagem | **TypeScript** estrito em tudo | Contratos compartilhados. | Decidido |
 | Mobile | **Expo + React Native**, expo-router, Reanimated, expo-linear-gradient, expo-camera, `Vibration` (React Native), expo-secure-store, expo-keep-awake, AsyncStorage, **Reicon** (`reicon-react-native`) | Já escolhido; Reanimated roda animações na thread de UI (importante no A10). | Decidido (libs: proposta) |
-| Web | **React + Vite + Tailwind**, React Router, TanStack Query, Zustand, react-hook-form + zod, **dnd-kit**, **Reicon** (`reicon-react`) | Já escolhido; Query para dados do servidor, Zustand só para estado local do editor. | Decidido (libs: proposta) |
+| Web | **React + Vite + Tailwind**, TanStack Router, TanStack Query, react-hook-form + zod, shadcn/ui, **Reicon** (`reicon-react`) | Query guarda os dados do servidor; o estado local do editor cabe no próprio React, sem Zustand. O arrastar usa o HTML nativo; o dnd-kit entra com o suporte a teclado. | Decidido |
 | Server | **NestJS** (Node LTS) + `@nestjs/websockets` (Socket.IO) | Você já conhece Nest; módulos, DI e testes combinam com "arquitetura modular" e o portfólio. | Proposta |
-| Banco | **SQLite** via **Drizzle ORM + better-sqlite3** | Leve, sem engine extra (Prisma complica empacotamento depois). | Proposta |
+| Banco | **SQLite** via **Drizzle ORM + better-sqlite3** | Leve, sem engine extra ([ADR-003](./adr/0003-sqlite-drizzle.md)). | Decidido |
 | Tempo real | **Socket.IO** | Já escolhido; reconexão, acks e namespaces prontos. | Decidido |
 | Validação | **zod** nas bordas (API, WS, formulários) | Um schema serve para runtime e tipos. | Proposta |
 | Logs | **pino** com redaction de segredos | | Proposta |
@@ -61,7 +61,7 @@ tapdeck/
 │  ├─ web/               # Vite (central de configuração)
 │  └─ server/            # NestJS (roda no Windows)
 ├─ packages/
-│  ├─ shared/            # schemas zod, tipos, protocolo, biblioteca (24), erros
+│  ├─ shared/            # schemas zod, tipos, protocolo, biblioteca (52), erros
 │  ├─ design-tokens/     # cores, tipografia, espaçamento, motion (fonte única)
 │  └─ config/            # tsconfig base, eslint, prettier
 ├─ docs/                 # PRD, ARCHITECTURE, DESIGN, RULES, TASKS, ADRs, spikes
@@ -92,8 +92,10 @@ src/
 ├─ layout.ts      # Page, Button, Layout
 ├─ protocol.ts    # eventos WS, ack, versão do protocolo
 ├─ api.ts         # DTOs REST + interface TapdeckApi (HTTP real e MockApi)
-├─ library.ts     # os 24 botões prontos (somente leitura)
-├─ icon-registry.ts # nomes de ícones Reicon permitidos (curado; cada app mapeia nome → componente)
+├─ library.ts     # LibraryItem: botões prontos e personalizados
+├─ default-library.ts # os 52 botões prontos
+├─ default-layout.ts  # deck inicial: Principal e Mídia
+├─ icon-registry.ts # ícones Reicon e os 19 logotipos permitidos (cada app mapeia nome → imagem)
 ├─ errors.ts      # códigos de erro estáveis
 └─ index.ts
 ```
@@ -139,77 +141,48 @@ src/
 ├─ main.ts
 ├─ app.module.ts
 ├─ config/            # env, diretórios (%APPDATA%\Tapdeck), porta
-├─ common/            # pipe zod, filtro de erros, guards, rate limit, ip-allowlist
-├─ database/          # Drizzle, migrations, seed da biblioteca
-├─ auth/              # PIN admin, sessão, guards (AdminGuard, DeviceGuard)
+├─ common/            # filtro de erros, rate limit, checagem de rede local, Host e Origin
+├─ database/          # Drizzle, schema e migrations
+├─ auth/              # PIN, bloqueio progressivo, sessão, AdminGuard
 ├─ pairing/           # sessões de pareamento, claim
-├─ devices/           # lista, renomear, revogar, presença
+├─ devices/           # lista, renomear, revogar, presença, AdminOrDeviceGuard
 ├─ layout/            # pages + buttons + revision
-├─ library/           # catálogo (somente leitura)
-├─ assets/            # upload e entrega de imagens
+├─ library/           # biblioteca padrão, personalizados e favoritos
+├─ server-info/       # nome, versão e endereço do PC
+├─ web/               # entrega o build da central web
+├─ assets/            # upload e entrega de imagens (planejado)
 ├─ actions/           # ActionDispatcher + executors
 ├─ platform/          # PlatformAdapter (interface), WindowsPlatformAdapter, FakePlatformAdapter
-├─ realtime/          # gateways /device e /admin
+├─ realtime/          # gateways /device e /admin, "Testar agora"
 ├─ activity/          # action_logs
 └─ health/
 ```
 
 Regras: controller fino → service → repositório. Nada de lógica de negócio em gateway/controller.
 
-**Hoje existem:** `config`, `common`, `pairing`, `devices`, `layout`, `actions`, `platform`, `realtime` (`/device`) e `health`. Enquanto não há banco (T2.2), o layout é fixo (`DEFAULT_LAYOUT`, em `shared`) e os aparelhos pareados ficam em `%APPDATA%\Tapdeck\devices.json`, atrás do mesmo repositório que vai usar o SQLite. É um desvio temporário da regra "só Drizzle" (RULES §6).
+**Falta:** só `assets`. Regras que valem em todo o servidor:
+
+- Uma mudança no layout passa por `LayoutService.change()`, que roda em uma transação, sobe a `revision` e avisa o celular e a web.
+- `AdminGuard` exige a sessão da web. `AdminOrDeviceGuard` aceita também o token do celular e só protege o `GET /layout`, a única rota que os dois usam.
+- No primeiro início, o banco recebe o deck de `DEFAULT_LAYOUT` e os aparelhos do antigo `devices.json`, que é renomeado para `devices.json.importado`.
 
 ### 5.2 Modelo de dados (SQLite)
 
-```sql
-CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
--- admin_pin_hash (scrypt), layout_revision, server_name, schema flags
+O schema real está em `apps/server/src/database/schema.ts`; mudou, gere a migration com `pnpm --filter @tapdeck/server db:generate`.
 
-CREATE TABLE pages (
-  id TEXT PRIMARY KEY,            -- uuid
-  name TEXT NOT NULL,
-  rows INTEGER NOT NULL CHECK (rows >= 3),
-  cols INTEGER NOT NULL CHECK (cols >= 2),
-  position INTEGER NOT NULL,
-  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
-);
+| Tabela | O que guarda |
+|---|---|
+| `settings` | Chave e valor: hash do PIN (scrypt) e `layout_revision`. |
+| `pages` | Nome, linhas, colunas e posição. |
+| `buttons` | Página, linha e coluna (únicas juntas), nome, ícone, cor, `gradient`, `label_color`, `action_json` e `library_key` (de onde veio). Excluir a página exclui os botões. |
+| `library_items` | Biblioteca: padrões (`custom = 0`) e personalizados (`custom = 1`), com `favorite`. `template` marca os modelos que pedem um dado ao adicionar. |
+| `devices` | Nome, `token_hash` (SHA-256; o token nunca é guardado), última conexão e `revoked_at`. |
+| `admin_sessions` | `token_hash` e validade das sessões da web (30 dias). |
+| `action_logs` | Aparelho, botão (com o nome na hora do toque), tipo, resultado e duração. Guardado por 30 dias. |
+| `assets` | Planejada, junto com o envio de imagens. |
 
-CREATE TABLE buttons (
-  id TEXT PRIMARY KEY,
-  page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
-  row INTEGER NOT NULL, col INTEGER NOT NULL,
-  label TEXT NOT NULL,
-  icon_kind TEXT NOT NULL CHECK (icon_kind IN ('builtin','image')),
-  icon_ref TEXT NOT NULL,         -- nome do ícone (registro Reicon) OU asset id
-  color TEXT NOT NULL,            -- #RRGGBB
-  gradient INTEGER NOT NULL DEFAULT 0, -- 1 = fundo com o gradiente de marca no lugar de color
-  action_json TEXT NOT NULL,      -- validado com ActionSchema
-  library_key TEXT,               -- origem na biblioteca (opcional)
-  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
-  UNIQUE (page_id, row, col)
-);
+Os códigos de pareamento ficam só na memória: valem 2 minutos e reiniciar o servidor deve mesmo invalidá-los. `action_json` é conferido com o `ActionSchema` ao gravar e de novo antes de executar.
 
-CREATE TABLE assets (
-  id TEXT PRIMARY KEY, sha256 TEXT NOT NULL UNIQUE,
-  mime TEXT NOT NULL, size INTEGER NOT NULL, created_at INTEGER NOT NULL
-);
-
-CREATE TABLE devices (
-  id TEXT PRIMARY KEY, name TEXT NOT NULL,
-  token_hash TEXT NOT NULL UNIQUE,   -- sha256 do token; token nunca é guardado
-  created_at INTEGER NOT NULL, last_seen_at INTEGER, revoked_at INTEGER
-);
-
-CREATE TABLE pairing_sessions (
-  id TEXT PRIMARY KEY, code_hash TEXT NOT NULL,
-  expires_at INTEGER NOT NULL, used_at INTEGER
-);
-
-CREATE TABLE action_logs (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  device_id TEXT, button_id TEXT, action_type TEXT NOT NULL,
-  ok INTEGER NOT NULL, error_code TEXT, duration_ms INTEGER, at INTEGER NOT NULL
-);
-```
 `layout_revision` sobe em qualquer mudança em `pages`/`buttons`. Migrations versionadas pelo Drizzle; WAL ligado; chaves estrangeiras ligadas (`PRAGMA foreign_keys = ON`).
 
 ### 5.3 API REST (`/api`)
@@ -218,18 +191,20 @@ CREATE TABLE action_logs (
 |---|---|---|
 | `GET /health` | — | Liveness. |
 | `POST /setup/pin` | **loopback** e só se ainda não configurado | Define o PIN de admin. |
-| `POST /auth/login` · `POST /auth/logout` · `GET /auth/me` | — / admin | Sessão admin (cookie HttpOnly, SameSite=Strict). |
-| `GET /server-info` | admin | Nome, versão, `protocolVersion`, IPs privados. |
+| `POST /auth/login` · `GET /auth/me` | — | Entra com o PIN (cookie HttpOnly, SameSite=Strict); diz se há PIN e sessão. |
+| `POST /auth/logout` · `POST /auth/pin` | admin | Sai; troca o PIN e encerra as outras sessões. |
+| `GET /server-info` | admin | Nome, versão, IP e porta. |
 | `GET /layout` | admin ou device | Snapshot `{ revision, pages[ { buttons[] } ] }`. |
-| `POST /pages` · `PATCH /pages/:id` · `DELETE /pages/:id` · `PUT /pages/reorder` | admin | CRUD de páginas. |
-| `POST /pages/:id/buttons` · `PATCH /buttons/:id` · `DELETE /buttons/:id` · `POST /buttons/:id/move` | admin | CRUD/mover botões. |
+| `POST /pages` · `PATCH /pages/:id` · `DELETE /pages/:id` · `PUT /pages/reorder` | admin | CRUD de páginas; `copyFrom` duplica. |
+| `POST /pages/:id/buttons` · `PATCH /buttons/:id` · `DELETE /buttons/:id` · `POST /buttons/:id/move` | admin | CRUD de botões; mover para uma célula ocupada troca os dois. |
 | `POST /buttons/:id/test` | admin | Executa a ação ("Testar agora"). |
-| `GET /library` | admin | Catálogo dos 24 botões. |
-| `POST /assets` · `GET /assets/:id` | admin / admin ou device | Upload (multipart) e entrega com cache por hash. |
-| `POST /pairing` | admin | Cria sessão de pareamento → `{ code, host, port, expiresAt }`. |
+| `GET /library` · `POST /library` · `PATCH /library/:key` · `DELETE /library/:key` | admin | Biblioteca; só os personalizados podem mudar. |
+| `PUT /library/:key/favorite` | admin | Marca ou desmarca o favorito. |
+| `POST /assets` · `GET /assets/:id` | admin / admin ou device | Planejado: upload (multipart) e entrega com cache por hash. |
+| `POST /pairing` | admin | Cria sessão de pareamento → conteúdo do QR, endereço e validade. |
 | `POST /pairing/claim` | público, **rate limit** | Troca o código por token de dispositivo. |
 | `GET /devices` · `PATCH /devices/:id` · `DELETE /devices/:id` | admin | Lista, renomeia, **revoga**. |
-| `GET /activity` | admin | Log paginado. |
+| `GET /activity` | admin | Últimas ações, com cursor para paginar. |
 
 Erros no formato `{ code, message, details? }` com `code` estável (ex.: `VALIDATION_ERROR`, `UNAUTHORIZED`, `PAIRING_EXPIRED`, `ACTION_FAILED`, `PROTOCOL_MISMATCH`, `RATE_LIMITED`).
 
@@ -302,23 +277,21 @@ Limitações conhecidas:
 
 ```
 src/
-├─ app/            # providers, router, layout
-├─ features/
-│  ├─ auth/        # setup + login
-│  ├─ editor/      # grade, drag and drop, inspetor, prévia
-│  ├─ pages/       # gerenciamento de páginas
-│  ├─ library/
-│  ├─ devices/     # QR, lista, revogar
-│  └─ activity/
-├─ shared/ui/      # componentes base (Button, Input, Dialog, Toast...)
-├─ shared/api/     # TapdeckApi (HTTP) e MockApi
-└─ shared/i18n/    # textos pt-BR
+├─ api/            # cliente HTTP (TapdeckApi), Socket.IO, queries e serviços
+├─ state/          # useDeck(), mudanças otimistas, status do servidor
+├─ routes/         # uma tela por arquivo (TanStack Router)
+├─ components/
+│  ├─ tapdeck/     # telas de PIN, editor, grade, biblioteca, QR...
+│  └─ ui/          # shadcn/ui
+├─ lib/            # regras puras: aparência, grade, ações, ícones
+├─ i18n/           # textos pt-BR
+└─ test/           # servidor falso em memória e testes
 ```
-- Dados do servidor: TanStack Query; invalidação por `layout:changed` e `activity:new`.
-- Estado local do editor (seleção, arrasto): Zustand.
-- Mudanças aplicadas de forma otimista com rollback em erro; estratégia *last write wins* no MVP.
-- Imagens: redimensionar para 256×256 (WebP) **no navegador** antes do upload; o servidor valida tipo real (magic bytes), tamanho (≤ 1 MB) e salva por hash.
-- Em produção o build estático é servido pelo próprio servidor; em dev, Vite com proxy para `/api` e `/socket.io`.
+- Nada fica no navegador: os dados vêm do servidor pelo TanStack Query e são recarregados por `layout:changed`, `device:presence` e `activity:new`.
+- Mudança otimista (`state/use-optimistic-change.ts`): aparece na hora, vai ao servidor uma por vez e volta atrás se ele recusar. Texto digitado é salvo após 400 ms sem teclar. Vale a última gravação (*last write wins*).
+- O editor só grava o que o contrato aceita: um campo inválido mostra o erro e o botão continua como estava.
+- Imagens próprias (planejado): redimensionar para 256×256 (WebP) **no navegador** antes do upload; o servidor valida tipo real (magic bytes), tamanho (≤ 1 MB) e salva por hash.
+- Em produção, o próprio servidor entrega o build estático; em desenvolvimento, o Vite encaminha `/api` e `/socket.io` para ele.
 
 ## 7. Mobile (`apps/mobile`)
 
@@ -354,7 +327,8 @@ src/
 | Alguém na mesma rede aciona o PC | Pareamento por QR (código único, 128 bits, expira em 2 min, uso único) + token por dispositivo (256 bits). Sem token válido, o WebSocket é recusado. |
 | Token roubado | Revogação imediata na web; token guardado só como hash no servidor e em SecureStore no celular. |
 | Celular comprometido tenta executar algo arbitrário | O cliente só envia `buttonId`; a ação vem do banco e é validada de novo antes de executar. |
-| Admin acessado por outro dispositivo | PIN (hash scrypt), bloqueio progressivo após falhas, cookie HttpOnly + SameSite=Strict; setup do PIN só via loopback. |
+| Admin acessado por outro dispositivo | PIN (hash scrypt); após 5 erros, espera de 30 s que dobra até 15 min; cookie HttpOnly + SameSite=Strict; criar o PIN só via loopback. PIN esquecido: `pnpm reset:pin`, que exige acesso ao PC. |
+| Site malicioso aberto no navegador do PC | `Host` precisa ser `localhost` ou um IP da rede local (barra *DNS rebinding*) e `Origin`, quando vem, precisa ser o mesmo endereço (barra CSRF). Vale para HTTP e WebSocket. |
 | Injeção de comandos | Catálogo fechado de ações; `spawn` com array de argumentos e `shell: false`; **nenhuma** string de shell; `open_app` sem argumentos; URLs só http/https; protocolos só em allowlist; `.bat/.cmd/.ps1` não aceitos. |
 | Upload malicioso | Limite de tamanho, validação de magic bytes, reencode no cliente, arquivos servidos como imagem com `Content-Type` fixo e `nosniff`. |
 | Exposição fora da LAN | Middleware aceita só loopback e faixas privadas (10/8, 172.16/12, 192.168/16); regra de firewall do Windows só no perfil **Privado**. |
@@ -367,7 +341,7 @@ HTTP/WebSocket **sem TLS** na LAN: alguém capaz de espionar o tráfego do Wi-Fi
 
 ### 8.3 Pareamento
 
-Até a web e o PIN existirem, o próprio servidor cria a sessão e mostra o QR no terminal do PC (Enter gera outro). Quem vê o terminal já controla o PC, então isso não abre acesso novo. O código aparece só dentro do QR, nunca como texto. O fluxo final é este:
+A central web mostra o QR. O terminal do servidor também mostra um (Enter gera outro): quem vê o terminal já controla o PC, então isso não abre acesso novo. O código aparece só dentro do QR, nunca como texto.
 
 ```mermaid
 sequenceDiagram
@@ -375,7 +349,7 @@ sequenceDiagram
   participant S as Server
   participant M as Mobile
   W->>S: POST /pairing (sessão admin)
-  S-->>W: {code, host, port, expiresAt}
+  S-->>W: {qrPayload, host, port, expiresAt}
   W->>W: Exibe QR tapdeck://pair?host&port&code&v=1
   M->>M: Escaneia o QR
   M->>S: POST /pairing/claim {code, deviceName}
@@ -388,10 +362,10 @@ sequenceDiagram
 ## 9. Execução, configuração e operação
 
 - **Desenvolvimento:** `pnpm dev:server` (Windows nativo, ou com `FakePlatformAdapter` em qualquer SO), `pnpm dev:web`, `pnpm dev:mobile`.
-- **Dados:** `%APPDATA%\Tapdeck\` (`tapdeck.db`, `assets/`, `logs/`).
+- **Dados:** `%APPDATA%\Tapdeck\tapdeck.db`. Com o servidor parado, copiar a pasta é um backup completo.
 - **Configuração:** variáveis `TAPDECK_PORT` (padrão 3737), `TAPDECK_DATA_DIR`, `TAPDECK_ADAPTER=windows|fake`, `TAPDECK_HOST` (IP que vai no QR; sem ele, é detectado, ignorando redes virtuais).
 - **Rede:** `scripts/windows-firewall.ps1` cria a regra de entrada para a porta no perfil Privado. Roteador com "isolamento de clientes" bloqueia o celular.
-- **Uso diário (MVP):** `scripts/start.ps1` abre o servidor na sessão do usuário. Bandeja + início automático ficam no pós-MVP.
+- **Uso diário (MVP):** `pnpm start:server` compila tudo e abre o servidor na sessão do usuário, com a central em `http://localhost:3737`. Bandeja + início automático ficam no pós-MVP.
 - **Observabilidade:** logs estruturados (pino), `/api/health`, tela de Atividade.
 
 ## 10. Estratégia de testes
@@ -399,27 +373,27 @@ sequenceDiagram
 | Nível | Onde | Ferramenta | Foco |
 |---|---|---|---|
 | Unitário | shared, server (services, executors), web, mobile | Vitest (shared/web) · Jest (server) · jest-expo (mobile) | Schemas, regras, dispatcher com `FakePlatformAdapter`. |
-| Contrato | shared | Vitest | Os 24 itens da biblioteca passam em `ActionSchema`; eventos WS e DTOs válidos. |
+| Contrato | shared | Vitest | Os 52 itens da biblioteca passam em `ActionSchema`; eventos WS e DTOs válidos. |
 | Integração | server | supertest + socket.io-client + SQLite temporário | Auth, pareamento, CRUD, `button:press` ponta a ponta com adapter falso. |
 | Componente | web / mobile | Testing Library / RNTL | Grade, inspetor, `DeckButton` (estados), offline. |
 | E2E | web | Playwright (server real + adapter falso) | Setup → editar → parear → atividade. |
 | E2E | mobile | Maestro (emulador/aparelho) | Pareamento → painel → toque → estado. |
-| Manual | Windows real | Checklist em TASKS | Os 24 botões e as limitações conhecidas. |
+| Manual | Windows real | Checklist em TASKS | Os 52 botões e as limitações conhecidas. |
 
 ## 11. ADRs (registro de decisões)
 
 | ADR | Decisão | Status |
 |---|---|---|
 | 001 | Monorepo com pnpm workspaces (`apps/` + `packages/`) | Proposta |
-| 002 | Server em NestJS (módulos, DI, familiaridade) | Proposta |
-| 003 | SQLite com Drizzle + better-sqlite3 | Proposta |
+| 002 | Server em NestJS (módulos, DI, familiaridade) | Aceita |
+| 003 | SQLite com Drizzle + better-sqlite3 ([ADR-003](./adr/0003-sqlite-drizzle.md)) | Aceita |
 | 004 | REST para CRUD + Socket.IO para tempo real e execução | Decidida |
 | 005 | Server roda na sessão interativa do usuário (não como serviço); bandeja depois | Proposta |
-| 006 | Cliente envia só `buttonId`; ações vêm do banco | Proposta |
-| 007 | Pareamento por QR + token por dispositivo (PIN só para admin) | Proposta |
+| 006 | Cliente envia só `buttonId`; ações vêm do banco | Aceita |
+| 007 | Pareamento por QR + token por dispositivo (PIN só para admin) | Aceita |
 | 008 | HTTP/WS sem TLS na LAN no MVP; TLS com pinning depois | Proposta |
 | 009 | `PlatformAdapter`; teclas por uma sessão persistente do PowerShell ([ADR-009](./adr/0009-teclas-no-windows.md)) | Aceita |
-| 010 | Sincronização por `revision` + refetch do snapshot | Proposta |
+| 010 | Sincronização por `revision` + refetch do snapshot | Aceita |
 
 ## 12. Evolução prevista
 

@@ -63,7 +63,7 @@ Toda a comunicação ocorre pela **rede Wi-Fi local**. Não há nuvem nem conta 
 - Central web completa de configuração (páginas, botões, biblioteca, dispositivos, atividade).
 - App mobile que exibe a grade, executa ações, mostra status e funciona com cache offline (somente visualização).
 - Servidor local com SQLite, API REST, canal em tempo real, pareamento por QR e executores Windows.
-- Biblioteca inicial com **24 botões prontos**.
+- Biblioteca inicial com **52 botões prontos** (§7).
 - Tema escuro único, micro animações, vibração opcional e indicadores de status.
 - Testes automatizados desde o começo e CI.
 
@@ -97,7 +97,7 @@ Prioridade: **P0** = MVP obrigatório · **P1** = MVP desejável · **P2** = pó
 | RF-W03 | Páginas: criar, renomear, reordenar, excluir; tamanho da grade com **mínimo 2×3** e máximo configurável. | P0 |
 | RF-W04 | Editor visual: adicionar, mover/trocar (drag and drop) e remover botões na grade. | P0 |
 | RF-W05 | Editar botão: rótulo, **ícone** (set embutido) ou **imagem** (upload), **cor** e ação. | P0 |
-| RF-W06 | Biblioteca com os 24 botões iniciais; adicionar à grade por arrastar ou clique. | P0 |
+| RF-W06 | Biblioteca com os 52 botões iniciais (§7), favoritos e botões personalizados; adicionar à grade por arrastar ou clique. | P0 |
 | RF-W07 | Criar botão personalizado a partir dos tipos: atalho de teclado, abrir app, abrir URL, mídia, sistema. | P0 |
 | RF-W08 | Pareamento: gerar QR (expira em 2 min, uso único); listar dispositivos (nome, última conexão, online/offline); renomear; revogar. | P0 |
 | RF-W09 | Atividade: lista das últimas ações executadas (dispositivo, botão, resultado, duração). | P1 |
@@ -118,36 +118,74 @@ Prioridade: **P0** = MVP obrigatório · **P1** = MVP desejável · **P2** = pó
 | RF-S07 | Informar interfaces de rede disponíveis para o QR de pareamento. | P0 |
 | RF-S08 | Aceitar conexões apenas de IPs de rede privada e loopback. | P0 |
 
-## 7. Biblioteca inicial (24 botões)
+## 7. Biblioteca inicial (52 botões)
 
-| # | Botão | Categoria | Ação | Observações |
-|---|---|---|---|---|
-| 1 | Volume + | Mídia | `media: volume_up` | Passo do Windows (2%). |
-| 2 | Volume − | Mídia | `media: volume_down` | |
-| 3 | Mudo | Mídia | `media: mute` | Alterna. |
-| 4 | Play/Pause | Mídia | `media: play_pause` | |
-| 5 | Próxima faixa | Mídia | `media: next` | |
-| 6 | Faixa anterior | Mídia | `media: previous` | |
-| 7 | Parar mídia | Mídia | `media: stop` | |
-| 8 | Captura de tela | Captura | `hotkey: Win+PrintScreen` | Salva em Imagens › Capturas de tela. |
-| 9 | Recortar tela | Captura | `hotkey: Win+Shift+S` | Abre a ferramenta de recorte. |
-| 10 | Gravar tela | Captura | `hotkey: Win+Alt+R` | Inicia/para via Xbox Game Bar; depende de ela estar habilitada. |
-| 11 | Game Bar | Captura | `hotkey: Win+G` | |
-| 12 | Bloquear PC | Sistema | `system: lock` | |
-| 13 | Suspender | Sistema | `system: sleep` | Se a hibernação estiver ativa, o Windows pode hibernar. |
-| 14 | Mostrar área de trabalho | Sistema | `hotkey: Win+D` | |
-| 15 | Alternar janela | Sistema | `hotkey: Alt+Tab` | |
-| 16 | Gerenciador de tarefas | Sistema | `hotkey: Ctrl+Shift+Esc` | |
-| 17 | Configurações do Windows | Sistema | `open_app: protocol ms-settings:` | |
-| 18 | Copiar | Edição | `hotkey: Ctrl+C` | |
-| 19 | Colar | Edição | `hotkey: Ctrl+V` | |
-| 20 | Desfazer | Edição | `hotkey: Ctrl+Z` | |
-| 21 | Explorador de Arquivos | Apps | `hotkey: Win+E` | |
-| 22 | Calculadora | Apps | `open_app: uwp` | |
-| 23 | Abrir aplicativo | Apps | `open_app` (modelo) | Pede o app ao adicionar. |
-| 24 | Abrir site | Apps | `open_url` (modelo) | Pede a URL ao adicionar. |
+A biblioteca fica no banco. Os itens abaixo são os padrões: o servidor os atualiza a cada início a partir de `packages/shared/src/library.ts`, e eles não podem ser editados nem excluídos. Os botões personalizados e os favoritos também ficam no banco e nunca são tocados por essa atualização.
 
-Desligar/Reiniciar ficam de fora do MVP por serem destrutivos; entrarão depois com confirmação (segurar para confirmar).
+| # | Botão | Categoria | Ação |
+|---|---|---|---|
+| 1 | Google Chrome | Aplicativos | `open_app: chrome.exe` |
+| 2 | Spotify | Aplicativos | `open_app: spotify.exe` |
+| 3 | Notion | Aplicativos | `open_app: notion.exe` |
+| 4 | Slack | Aplicativos | `open_app: slack.exe` |
+| 5 | Discord | Aplicativos | `open_app: discord.exe` |
+| 6 | Figma | Aplicativos | `open_app: figma.exe` |
+| 7 | Microsoft Word | Aplicativos | `open_app: winword.exe` |
+| 8 | Microsoft Excel | Aplicativos | `open_app: excel.exe` |
+| 9 | PowerPoint | Aplicativos | `open_app: powerpnt.exe` |
+| 10 | WhatsApp | Aplicativos | `open_app: 5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App` |
+| 11 | Visual Studio Code | Aplicativos | `open_app: code.exe` |
+| 12 | GitHub | Aplicativos | `open_url: https://github.com` |
+| 13 | Docker Desktop | Aplicativos | `open_app: docker desktop.exe` |
+| 14 | Explorador | Aplicativos | `hotkey: Win+E` |
+| 15 | Calculadora | Aplicativos | `open_app: Microsoft.WindowsCalculator_8wekyb3d8bbwe!App` |
+| 16 | Abrir app | Aplicativos | `open_app` (modelo: pede o dado ao adicionar) |
+| 17 | Volume + | Áudio e sistema | `media: volume_up` |
+| 18 | Volume − | Áudio e sistema | `media: volume_down` |
+| 19 | Silenciar som | Áudio e sistema | `media: mute` |
+| 20 | Reproduzir / pausar | Áudio e sistema | `media: play_pause` |
+| 21 | Próxima faixa | Áudio e sistema | `media: next` |
+| 22 | Faixa anterior | Áudio e sistema | `media: previous` |
+| 23 | Parar | Áudio e sistema | `media: stop` |
+| 24 | Recortar tela | Áudio e sistema | `hotkey: Win+Shift+S` |
+| 25 | Capturar tela | Áudio e sistema | `hotkey: Win+PrintScreen` |
+| 26 | Bloquear PC | Áudio e sistema | `system: lock` |
+| 27 | Suspender | Áudio e sistema | `system: sleep` |
+| 28 | Gerenciador de tarefas | Áudio e sistema | `hotkey: Ctrl+Shift+Esc` |
+| 29 | Área de trabalho | Áudio e sistema | `hotkey: Win+D` |
+| 30 | Alternar janela | Áudio e sistema | `hotkey: Alt+Tab` |
+| 31 | Configurações | Áudio e sistema | `open_app: ms-settings:` |
+| 32 | Steam | Jogos e streaming | `open_app: steam.exe` |
+| 33 | Epic Games | Jogos e streaming | `open_app: Epic Games Launcher.lnk` |
+| 34 | Valorant | Jogos e streaming | `open_app: VALORANT.lnk` |
+| 35 | Twitch | Jogos e streaming | `open_url: https://www.twitch.tv` |
+| 36 | YouTube | Jogos e streaming | `open_url: https://studio.youtube.com` |
+| 37 | OBS Studio | Jogos e streaming | `open_app: OBS Studio.lnk` |
+| 38 | Game Bar | Jogos e streaming | `hotkey: Win+G` |
+| 39 | Gravar tela | Jogos e streaming | `hotkey: Win+Alt+R` |
+| 40 | Iniciar transmissão | Jogos e streaming | `hotkey: Ctrl+Shift+S` |
+| 41 | Cena principal | Jogos e streaming | `hotkey: Ctrl+1` |
+| 42 | Microfone da live | Jogos e streaming | `hotkey: Ctrl+Shift+M` |
+| 43 | Salvar clipe | Jogos e streaming | `hotkey: Alt+F10` |
+| 44 | Abrir site | Navegação | `open_url` (modelo: pede o dado ao adicionar) |
+| 45 | Nova guia | Navegação | `hotkey: Ctrl+T` |
+| 46 | Reabrir guia | Navegação | `hotkey: Ctrl+Shift+T` |
+| 47 | Copiar | Navegação | `hotkey: Ctrl+C` |
+| 48 | Colar | Navegação | `hotkey: Ctrl+V` |
+| 49 | Desfazer | Navegação | `hotkey: Ctrl+Z` |
+| 50 | Refazer | Navegação | `hotkey: Ctrl+Y` |
+| 51 | Emojis | Navegação | `hotkey: Win+Period` |
+| 52 | Cronômetro | Navegação | `open_app: Microsoft.WindowsAlarms_8wekyb3d8bbwe!App` |
+
+Observações:
+
+- **Volume:** cada toque muda 2%, o passo do Windows.
+- **Gravar tela** e **Game Bar** dependem de a Xbox Game Bar estar habilitada.
+- **Suspender:** com a hibernação ativa, o Windows pode hibernar.
+- **Iniciar transmissão, Cena principal, Microfone da live** e **Salvar clipe** enviam um atalho; o OBS ou a placa de vídeo precisa ter o mesmo atalho configurado.
+- **Aplicativos** abrem se estiverem instalados. Se não, o toque avisa que não funcionou.
+
+Desligar/Reiniciar ficam de fora do MVP por serem destrutivos; entrarão depois com confirmação (segurar para confirmar). Inserir texto também fica de fora: não existe no catálogo fechado de ações.
 
 ## 8. Requisitos não funcionais
 
@@ -182,7 +220,7 @@ Desligar/Reiniciar ficam de fora do MVP por serem destrutivos; entrarão depois 
 - Demo ponta a ponta funcionando no Galaxy A10 + Windows (vídeo/GIF no README).
 - Latência p95 dentro da meta, medida e documentada.
 - CI verde; cobertura mínima definida em RULES §9.
-- Os 24 botões validados manualmente no Windows (checklist em TASKS).
+- Os 52 botões validados manualmente no Windows (checklist em TASKS).
 - Documentação completa (estes 5 arquivos + README) e ADRs registrados.
 
 ## 11. Riscos
@@ -201,9 +239,9 @@ Desligar/Reiniciar ficam de fora do MVP por serem destrutivos; entrarão depois 
 
 ## 12. Premissas (confirmar)
 
-- **P-01:** "24 botões" = tamanho da biblioteca inicial; a grade padrão de uma página nova é **4×6 (24 células)**. O painel do celular roda em paisagem e foi desenhado para **4 colunas × 3 linhas** por página; rever o padrão do contrato ao integrar a web.
+- **P-01 (decidida):** a grade de uma página nova é de **4 colunas × 3 linhas (12 botões)**, a mesma do painel do celular em paisagem.
 - **P-02:** No MVP o celular não edita botões; só executa e tem configurações locais (vibração, tela ligada, esquecer servidor).
-- **P-03:** Stack sugerida e ainda **não validada**: NestJS, Drizzle + better-sqlite3, pnpm workspaces (ver ARCHITECTURE).
+- **P-03 (validada):** NestJS, Drizzle + better-sqlite3 e pnpm workspaces (ver ARCHITECTURE).
 - **P-04:** Código, commits e testes em inglês; documentação e UI em português.
 - **P-05:** O servidor roda na sessão do usuário (não como serviço do Windows).
 - **P-06:** Limite máximo de grade sugerido: 8 colunas × 12 linhas.
@@ -225,7 +263,6 @@ Desligar/Reiniciar ficam de fora do MVP por serem destrutivos; entrarão depois 
 ## 14. Questões em aberto
 
 - Nome e ícone oficiais do app no celular (logo será criado pelo Pedro; entrega descrita em DESIGN §6.1).
-- Porta padrão do servidor.
 - Licença do repositório (para portfólio, ex.: MIT).
 - Quando traduzir para inglês: só docs ou docs + UI.
 
@@ -234,6 +271,6 @@ Desligar/Reiniciar ficam de fora do MVP por serem destrutivos; entrarão depois 
 - **Botão:** célula da grade com aparência e uma ação.
 - **Página:** conjunto de botões com um tamanho de grade.
 - **Ação:** o que o servidor executa no Windows (tipos fechados).
-- **Biblioteca:** catálogo somente leitura de botões prontos.
+- **Biblioteca:** catálogo de botões prontos (somente leitura) e os seus botões personalizados.
 - **Dispositivo:** celular pareado, identificado por token.
 - **Revisão (revision):** contador que aumenta a cada mudança de layout; usado para sincronizar e validar o cache.
