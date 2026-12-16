@@ -4,7 +4,10 @@ import { Alert } from 'react-native';
 import { layoutPager } from './support';
 
 // Roda o app inteiro, com as rotas reais e o serviço mock.
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {
+  process.env.EXPO_PUBLIC_TAPDECK_MOCK = '1';
+  jest.useFakeTimers();
+});
 afterEach(() => jest.useRealTimers());
 
 const runTimers = () => act(async () => void (await jest.advanceTimersByTimeAsync(3000)));

@@ -1,27 +1,21 @@
-import {
-  DEFAULT_BUTTON_COLOR,
-  type Action,
-  type Button,
-  type IconKey,
-  type IconRef,
-  type KeyName,
-  type Layout,
-  type Page,
-} from '@tapdeck/shared';
+import type { Action, AppTarget, KeyName } from './actions';
+import type { IconKey } from './icon-registry';
+import { DEFAULT_BUTTON_COLOR, type Button, type Layout, type Page } from './layout';
 
 const COLS = 4;
 const ROWS = 3;
 
-export const PLAYLIST_COVER_ID = 'playlist-cover';
-
 interface ButtonSpec {
   label: string;
-  icon: IconKey | { assetId: string };
+  icon: IconKey;
   action: Action;
   gradient?: boolean;
 }
 
-const app = (exe: string): Action => ({ type: 'open_app', target: { kind: 'path', value: exe } });
+const app = (value: string, kind: 'path' | 'uwp' = 'path'): Action => ({
+  type: 'open_app',
+  target: { kind, value } as AppTarget,
+});
 const hotkey = (...keys: KeyName[]): Action => ({ type: 'hotkey', keys });
 
 const VOLUME_ROW: ButtonSpec[] = [
@@ -51,6 +45,7 @@ const VOLUME_ROW: ButtonSpec[] = [
   },
 ];
 
+// Só o nome do executável: o servidor procura onde o aplicativo está instalado.
 const MAIN: ButtonSpec[] = [
   { label: 'Chrome', icon: 'chrome', action: app('chrome.exe'), gradient: true },
   { label: 'Discord', icon: 'discord', action: app('discord.exe'), gradient: true },
@@ -60,7 +55,12 @@ const MAIN: ButtonSpec[] = [
   { label: 'VS Code', icon: 'code', action: app('code.exe'), gradient: true },
   { label: 'Figma', icon: 'figma', action: app('figma.exe'), gradient: true },
   { label: 'Docker', icon: 'docker', action: app('docker desktop.exe'), gradient: true },
-  { label: 'Terminal', icon: 'terminal', action: app('wt.exe'), gradient: true },
+  {
+    label: 'Terminal',
+    icon: 'terminal',
+    action: app('Microsoft.WindowsTerminal_8wekyb3d8bbwe!App', 'uwp'),
+    gradient: true,
+  },
   ...VOLUME_ROW,
 ];
 
@@ -77,18 +77,12 @@ const MEDIA: ButtonSpec[] = [
   { label: 'Repetir', icon: 'repeat', action: hotkey('Ctrl', 'R') },
   {
     label: 'Abrir playlist',
-    icon: { assetId: PLAYLIST_COVER_ID },
+    icon: 'playlist',
     action: { type: 'open_url', url: 'https://open.spotify.com' },
   },
   { label: 'Tela cheia', icon: 'monitor', action: hotkey('F11') },
   ...VOLUME_ROW,
 ];
-
-function toIconRef(icon: ButtonSpec['icon']): IconRef {
-  return typeof icon === 'string'
-    ? { kind: 'builtin', key: icon }
-    : { kind: 'image', assetId: icon.assetId };
-}
 
 function createPage(id: string, name: string, position: number, specs: ButtonSpec[]): Page {
   const buttons = specs.map(({ label, icon, action, gradient }, index): Button => ({
@@ -97,7 +91,7 @@ function createPage(id: string, name: string, position: number, specs: ButtonSpe
     row: Math.floor(index / COLS),
     col: index % COLS,
     label,
-    icon: toIconRef(icon),
+    icon: { kind: 'builtin', key: icon },
     color: DEFAULT_BUTTON_COLOR,
     gradient,
     action,
@@ -105,7 +99,8 @@ function createPage(id: string, name: string, position: number, specs: ButtonSpe
   return { id, name, rows: ROWS, cols: COLS, position, buttons };
 }
 
-export const MOCK_LAYOUT: Layout = {
+/** Deck inicial, usado pelo servidor e pelo mock do celular até o editor da web salvar no banco. */
+export const DEFAULT_LAYOUT: Layout = {
   revision: 1,
   pages: [createPage('main', 'Principal', 0, MAIN), createPage('media', 'Mídia', 1, MEDIA)],
 };

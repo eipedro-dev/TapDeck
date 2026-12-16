@@ -1,22 +1,15 @@
-import type { ConnectionStatus } from '@tapdeck/shared';
+import { DEFAULT_LAYOUT, type ConnectionStatus } from '@tapdeck/shared';
 import { PairingError, type DeckService } from '../core/deck-service';
-import { MOCK_LAYOUT, PLAYLIST_COVER_ID } from './mock-layout';
 
 const SERVER_NAME = 'PC-PEDRO';
-const SCANNED_CODE = '482913';
 /** Códigos que falham de propósito, para ver os estados de erro. */
 export const INVALID_CODE = '000000';
 export const EXPIRED_CODE = '111111';
 
 const LAYOUT_DELAY_MS = 300;
-const SCAN_DELAY_MS = 600;
 const PAIR_DELAY_MS = 500;
 const CONNECT_DELAY_MS = 900;
 const PRESS_DELAY_MS = 40;
-
-const IMAGES: Record<string, number> = {
-  [PLAYLIST_COVER_ID]: require('../../assets/mock/playlist-cover.png'),
-};
 
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -40,6 +33,7 @@ export function createMockDeckService(): DeckService {
   };
 
   return {
+    demo: true,
     getStatus: () => status,
     onStatus: (listener) => {
       statusListeners.add(listener);
@@ -59,13 +53,9 @@ export function createMockDeckService(): DeckService {
     },
     getLayout: async () => {
       await wait(LAYOUT_DELAY_MS);
-      return MOCK_LAYOUT;
+      return DEFAULT_LAYOUT;
     },
     getServerName: () => serverName,
-    scanPairingCode: async () => {
-      await wait(SCAN_DELAY_MS);
-      return SCANNED_CODE;
-    },
     pair: async (code) => {
       await wait(PAIR_DELAY_MS);
       if (code === INVALID_CODE) throw new PairingError('PAIRING_INVALID');
@@ -78,6 +68,6 @@ export function createMockDeckService(): DeckService {
       serverName = null;
       setStatus('idle');
     },
-    getImageSource: (assetId) => IMAGES[assetId],
+    getImageSource: () => undefined,
   };
 }

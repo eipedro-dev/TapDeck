@@ -1,4 +1,4 @@
-import type { Button, ConnectionStatus, Page } from '@tapdeck/shared';
+import type { Button, ButtonPressResult, ConnectionStatus, Page } from '@tapdeck/shared';
 import { fireEvent, screen } from '@testing-library/react-native';
 import type { DeckService } from '../src/core/deck-service';
 
@@ -37,6 +37,7 @@ export function makeService(initial: ConnectionStatus, pages: Page[] = [makePage
   let status = initial;
   const listeners = new Set<(status: ConnectionStatus) => void>();
   const service = {
+    demo: false,
     getStatus: () => status,
     onStatus: (listener) => {
       listeners.add(listener);
@@ -45,11 +46,13 @@ export function makeService(initial: ConnectionStatus, pages: Page[] = [makePage
     onLayoutChanged: () => () => {},
     connect: jest.fn(),
     disconnect: jest.fn(),
-    press: jest.fn(async () => ({ ok: true, durationMs: 1 })),
+    press: jest.fn(async (_buttonId: string): Promise<ButtonPressResult> => ({
+      ok: true,
+      durationMs: 1,
+    })),
     getLayout: jest.fn(async () => ({ revision: 1, pages })),
     getServerName: () => 'PC-TESTE',
-    scanPairingCode: jest.fn(async () => '123456'),
-    pair: jest.fn(async () => {}),
+    pair: jest.fn(async (_code: string) => {}),
     forget: jest.fn(),
     getImageSource: jest.fn(() => 1),
   } satisfies DeckService;

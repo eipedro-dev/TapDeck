@@ -57,7 +57,7 @@ Para detalhes completos de requisitos e regras, consulte [`docs/PRD.md`](docs/PR
 
 ## Funcionalidades implementadas
 
-O repositório encontra-se em desenvolvimento ativo, com a fundação do monorepo concluída, pacotes compartilhados implementados e a interface web já estruturada com estado local/simulado:
+O repositório está em desenvolvimento ativo. O celular já pareia por QR Code e aciona o Windows com 24 botões fixos. A central web ainda trabalha com estado local, sem falar com o servidor:
 
 - **Monorepo e governança de código**:
   - Workspaces configurados com `pnpm`, TypeScript base compartilhado (`packages/config`), ESLint, Prettier, Husky, `lint-staged` e `commitlint` (Conventional Commits).
@@ -71,10 +71,11 @@ O repositório encontra-se em desenvolvimento ativo, com a fundação do monorep
 - **Central Web (`apps/web`) — interface com estado local**:
   - Roteamento com TanStack Router para Visão Geral (`/`), Construtor do Deck (`/deck`), Páginas (`/paginas`), Biblioteca (`/biblioteca`), Botões Personalizados (`/personalizados`), Dispositivos (`/dispositivos`) e Configurações (`/configuracoes`).
   - Construtor visual de grade, editor de botões (rótulo, ícone, cor e ação), prévia do dispositivo mobile, biblioteca de atalhos e suporte a tema escuro.
-- **Mobile (`apps/mobile`) — interface com dados simulados**:
-  - Painel em paisagem com grade 4×3 paginada por deslize, tela de conexão (QR Code e código simulados) e configurações, com `expo-router`. Ainda sem rede nem câmera.
-- **Server (`apps/server`) — estrutura inicial e spikes**:
-  - `apps/server`: aplicação NestJS inicializada com módulo base, endpoint raiz retornando metadados e `PROTOCOL_VERSION`, além de testes unitários e E2E de scaffold.
+- **Mobile (`apps/mobile`)**:
+  - Painel em paisagem com grade 4×3 paginada por deslize, leitura do QR Code pela câmera, toque enviado ao PC, reconexão automática e configurações, com `expo-router`. O token fica no `expo-secure-store`.
+- **Server (`apps/server`)**:
+  - Pareamento por QR Code no terminal (código de uso único, 2 minutos), token por aparelho guardado só como hash, acesso restrito à rede local e limite de tentativas.
+  - Socket.IO (`/device`) com confirmação de cada toque, sem repetir pedidos, e execução no Windows: mídia, volume, atalhos, bloquear, suspender, abrir aplicativos e sites.
   - `spikes/`: protótipos de validação técnica para execução de comandos no Windows (`spikes/s1-windows`) e latência de rede via Socket.IO (`spikes/s2-network`).
 
 ---
@@ -84,15 +85,14 @@ O repositório encontra-se em desenvolvimento ativo, com a fundação do monorep
 As funcionalidades abaixo estão especificadas na documentação ([`docs/PRD.md`](docs/PRD.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) e [`docs/TASKS.md`](docs/TASKS.md)), mas **ainda não foram implementadas** no código:
 
 - **Servidor NestJS completo (Fase 2)**:
-  - Persistência em SQLite com Drizzle ORM e `better-sqlite3`.
+  - Persistência em SQLite com Drizzle ORM e `better-sqlite3` (hoje os aparelhos pareados ficam em um arquivo JSON).
   - Autenticação de administrador por PIN (`scrypt` + cookie `HttpOnly`) com bloqueio progressivo e restrição de setup inicial ao loopback.
   - Endpoints REST completos de layout, upload/entrega de assets (WebP) e logs de atividade.
-  - Gateways Socket.IO (`/device` e `/admin`) com pareamento por QR Code (token único, expiração de 2 minutos), revogação imediata de dispositivos, idempotência por `requestId` e restrição a IPs privados/loopback.
-  - `PlatformAdapter` e `WindowsPlatformAdapter` usando sessão persistente do PowerShell (`spawn` sem `shell: true`, conforme decidido em [`docs/adr/0009-teclas-no-windows.md`](docs/adr/0009-teclas-no-windows.md)).
+  - Gateway Socket.IO `/admin`, QR Code de pareamento na central web, lista de dispositivos e revogação imediata.
 - **Aplicativo Mobile completo (Fases 1B e 3)**:
-  - Leitura real do QR Code, estados executando/sucesso/erro dos botões, `keep-awake`, cache offline com `AsyncStorage` e reconexão automática com Socket.IO real.
+  - Estados executando/sucesso/erro dos botões, `keep-awake` e cache offline com `AsyncStorage`.
 - **Integração Web ↔ Server real e E2E (Fase 3)**:
-  - Substituição do estado local/simulado da web por cliente HTTP/WebSocket real (`TapdeckApi`), atualização em tempo real entre web e celular, testes E2E com Playwright e Maestro, e scripts auxiliares (`scripts/start.ps1` e `scripts/windows-firewall.ps1`).
+  - Substituição do estado local/simulado da web por cliente HTTP/WebSocket real (`TapdeckApi`), atualização em tempo real entre web e celular, testes E2E com Playwright e Maestro, e o script `scripts/start.ps1`.
 - **Pós-MVP**:
   - Aplicativo de bandeja (system tray) com inicialização automática no Windows, TLS autoassinado com pinning via QR, importação/exportação JSON, macros de múltiplos passos e integração com OBS/players de mídia.
 
@@ -111,14 +111,14 @@ As funcionalidades abaixo estão especificadas na documentação ([`docs/PRD.md`
 
 ## Tecnologias utilizadas
 
-| Camada                 | Pacote / Pasta           | Principais tecnologias                                                                                                   |
-| :--------------------- | :----------------------- | :----------------------------------------------------------------------------------------------------------------------- |
-| **Monorepo & Tooling** | Raiz / `packages/config` | `pnpm` workspaces (`pnpm@12.25.1`), TypeScript, ESLint, Prettier, Husky, `lint-staged`, `commitlint`                     |
-| **Central Web**        | `apps/web`               | React 19, Vite 8, Tailwind CSS v4, TanStack Router, TanStack Query, Radix UI, Lucide React, Reicon (`reicon-react`), Zod |
-| **App Mobile**         | `apps/mobile`            | Expo (`~58`), React Native (`0.88`), React 19, `expo-router`, React Native Reanimated, Reicon (`reicon-react-native`)    |
-| **Servidor Windows**   | `apps/server`            | Node.js 22+, NestJS 12, Express (`@nestjs/platform-express`), `oxlint` _(planejado: SQLite, Drizzle ORM, Socket.IO)_     |
-| **Contratos**          | `packages/shared`        | TypeScript, Zod (`zod@4`), `tsup`, Vitest                                                                                |
-| **Design Tokens**      | `packages/design-tokens` | TypeScript, CSS Custom Properties, `tsup`, Vitest                                                                        |
+| Camada                 | Pacote / Pasta           | Principais tecnologias                                                                                                                                   |
+| :--------------------- | :----------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Monorepo & Tooling** | Raiz / `packages/config` | `pnpm` workspaces (`pnpm@12.25.1`), TypeScript, ESLint, Prettier, Husky, `lint-staged`, `commitlint`                                                     |
+| **Central Web**        | `apps/web`               | React 19, Vite 8, Tailwind CSS v4, TanStack Router, TanStack Query, Radix UI, Lucide React, Reicon (`reicon-react`), Zod                                 |
+| **App Mobile**         | `apps/mobile`            | Expo (`~58`), React Native (`0.88`), React 19, `expo-router`, React Native Reanimated, `expo-camera`, `socket.io-client`, Reicon (`reicon-react-native`) |
+| **Servidor Windows**   | `apps/server`            | Node.js 22+, NestJS 12, Express (`@nestjs/platform-express`), Socket.IO, Zod, `oxlint` _(planejado: SQLite, Drizzle ORM)_                                |
+| **Contratos**          | `packages/shared`        | TypeScript, Zod (`zod@4`), `tsup`, Vitest                                                                                                                |
+| **Design Tokens**      | `packages/design-tokens` | TypeScript, CSS Custom Properties, `tsup`, Vitest                                                                                                        |
 
 ---
 
@@ -137,18 +137,18 @@ flowchart LR
   end
 
   subgraph Windows["PC Windows (apps/server)"]
-    S["Servidor NestJS<br/>API REST + WebSocket (planejado)"]
+    S["Servidor NestJS<br/>API REST + WebSocket"]
     DB[("SQLite / Drizzle<br/>(planejado)")]
-    PA["WindowsPlatformAdapter<br/>(planejado)"]
+    PA["WindowsPlatformAdapter"]
     S --- DB
     S --> PA
   end
 
-  W -->|HTTP + WebSocket · Rede local| S
+  W -.->|planejado · HTTP + WebSocket| S
   M -->|HTTP + WebSocket · Wi-Fi local| S
 ```
 
-> **Estado atual:** `apps/web` opera com estado local em memória/navegador, `apps/mobile` usa um serviço simulado em memória e `apps/server` está em estágio inicial (scaffold NestJS). A integração completa via API REST e Socket.IO faz parte das Fases 2 e 3 em [`docs/TASKS.md`](docs/TASKS.md).
+> **Estado atual:** `apps/mobile` e `apps/server` já conversam de verdade, com os 24 botões fixos no servidor. `apps/web` ainda guarda tudo no navegador: editar o deck nela não muda o celular. O que falta está nas Fases 2 e 3 de [`docs/TASKS.md`](docs/TASKS.md).
 
 Documentação complementar de arquitetura:
 
@@ -183,7 +183,8 @@ TapDeck/
 │  ├─ design-tokens/            # Tokens de design em TS e CSS gerado
 │  └─ shared/                   # Schemas Zod, biblioteca de 24 botões, protocolo e erros
 ├─ scripts/
-│  └─ doctor.mjs                # Diagnóstico de ambiente e interfaces de rede
+│  ├─ doctor.mjs                # Diagnóstico de ambiente e interfaces de rede
+│  └─ windows-firewall.ps1      # Libera a porta do servidor em redes privadas
 ├─ spikes/
 │  ├─ mobile/                   # Tela descartável de validação no Expo (arquivada)
 │  ├─ s1-windows/               # Testes de execução de teclas/ações no Windows
@@ -232,7 +233,7 @@ pnpm build:packages
 ## Configuração do ambiente
 
 - O projeto não utiliza arquivos `.env` obrigatórios no estágio atual.
-- A porta HTTP padrão do `apps/server` pode ser ajustada pela variável de ambiente `PORT` (padrão: `3000`).
+- O servidor usa a porta `3737`. Porta, pasta de dados e IP do QR Code mudam por variáveis `TAPDECK_*`, listadas em [`apps/server/README.md`](apps/server/README.md#configuração).
 - O arquivo [`.npmrc`](.npmrc) define `node-linker=hoisted` para compatibilidade do Metro bundler (Expo) com o monorepo.
 
 Execute o diagnóstico de ambiente para validar versões de ferramentas, sistema operacional e endereços IPv4 privados da rede local:
@@ -245,6 +246,34 @@ pnpm doctor
 
 ## Execução do projeto
 
+### Usar o celular como painel
+
+O PC e o celular precisam estar na mesma rede. No celular, instale o **Expo Go**.
+
+1. No PC, inicie o servidor. Um QR Code aparece no terminal:
+
+```powershell
+pnpm start:server
+```
+
+2. Em outro terminal, inicie o aplicativo e abra-o no celular pelo Expo Go:
+
+```powershell
+pnpm dev:mobile
+```
+
+3. No aplicativo, toque em **Escanear QR Code** e aponte para o QR Code do **servidor** (não o do Expo). Ele vale por 2 minutos; Enter no terminal do servidor gera outro.
+
+**O celular não encontra o PC?** Confira se a rede está como _Privada_ no Windows e libere a porta, em um PowerShell aberto como administrador:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows-firewall.ps1
+```
+
+Roteadores com "isolamento de clientes" e redes de convidados também impedem a conexão. Use só em redes de confiança: a comunicação ainda não é criptografada.
+
+### Desenvolvimento
+
 Cada aplicação do monorepo possui um script dedicado na raiz:
 
 ```powershell
@@ -256,6 +285,9 @@ pnpm dev:server
 
 # Aplicativo Mobile (Expo)
 pnpm dev:mobile
+
+# Aplicativo Mobile com dados simulados, sem o servidor
+$env:EXPO_PUBLIC_TAPDECK_MOCK = "1"; pnpm dev:mobile
 
 # Watch dos pacotes compartilhados (shared e design-tokens)
 pnpm dev:packages
@@ -276,8 +308,8 @@ O projeto conta com suítes de testes automatizados distribuídas por pacote/apl
 - **`packages/shared`** (Vitest): testes de contratos Zod, layout, protocolo e validação dos 24 botões da biblioteca.
 - **`packages/design-tokens`** (Vitest): testes dos tokens de design.
 - **`apps/web`** (Vitest + Testing Library): testes de roteamento, dashboard, modelo de deck, ícones e contraste de rótulos.
-- **`apps/mobile`** (Jest + `jest-expo` + Testing Library): grade, estados de conexão, modo offline e navegação entre as telas.
-- **`apps/server`** (Jest + Supertest): testes unitários (`app.controller.spec.ts`) e E2E (`test/app.e2e-spec.ts`).
+- **`apps/mobile`** (Jest + `jest-expo` + Testing Library): grade, leitura do QR Code, conexão com o servidor (rede simulada), modo offline e navegação entre as telas.
+- **`apps/server`** (Jest + Supertest + `socket.io-client`): pareamento, execução das ações com um Windows simulado e o fluxo completo do celular (`test/device-flow.spec.ts`).
 
 Comandos de verificação na raiz do repositório:
 

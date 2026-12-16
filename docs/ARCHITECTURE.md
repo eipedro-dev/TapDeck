@@ -156,6 +156,8 @@ src/
 
 Regras: controller fino → service → repositório. Nada de lógica de negócio em gateway/controller.
 
+**Hoje existem:** `config`, `common`, `pairing`, `devices`, `layout`, `actions`, `platform`, `realtime` (`/device`) e `health`. Enquanto não há banco (T2.2), o layout é fixo (`DEFAULT_LAYOUT`, em `shared`) e os aparelhos pareados ficam em `%APPDATA%\Tapdeck\devices.json`, atrás do mesmo repositório que vai usar o SQLite. É um desvio temporário da regra "só Drizzle" (RULES §6).
+
 ### 5.2 Modelo de dados (SQLite)
 
 ```sql
@@ -285,7 +287,7 @@ Mapeamento no Windows:
 | Atalhos (hotkey) | Injeção de teclado (ver ADR-009). |
 | Bloquear | `rundll32.exe user32.dll,LockWorkStation` |
 | Suspender | `rundll32.exe powrprof.dll,SetSuspendState 0,1,0` (com hibernação ativa, hiberna) |
-| Abrir app (`path`) | `spawn(path, [], { detached: true, stdio: 'ignore', shell: false })` + `unref()` |
+| Abrir app (`path`) | `spawn(path, [], { detached: true, stdio: 'ignore', shell: false })` + `unref()`. Só o nome (`chrome.exe`) é procurado no registro (*App Paths*) e depois nos atalhos do Menu Iniciar; um `.lnk` abre pelo `explorer.exe`. Sem resultado, o toque devolve `ACTION_FAILED`. |
 | Abrir app (`uwp`) | `spawn('explorer.exe', ['shell:AppsFolder\\<AUMID>'])` |
 | Abrir app (`protocol`) | `spawn('explorer.exe', ['ms-settings:'])` (só allowlist) |
 | Abrir URL | `spawn('explorer.exe', [url])` (http/https apenas) |
@@ -323,18 +325,19 @@ src/
 ```
 app/                      # expo-router
 ├─ index.tsx              # decide: pareamento ou painel
-├─ pair.tsx               # conexão: QR e código de pareamento
+├─ pair.tsx               # conexão: estado e como parear
+├─ scan.tsx               # câmera que lê o QR
 ├─ panel.tsx              # grade + pager
 └─ settings.tsx
 src/
 ├─ features/{pairing,panel,settings}/
-├─ core/                  # DeckService (interface), providers e hooks
-├─ mocks/                 # serviço em memória até a Fase 3
+├─ core/                  # DeckService (interface), cliente do servidor, providers e hooks
+├─ mocks/                 # serviço em memória, para mexer na UI sem o PC
 ├─ components/            # DeckButton, StatusPill, Screen
 └─ i18n/
 ```
-- As telas só conhecem a interface `DeckService` (`core/deck-service.ts`). `app/_layout.tsx` é o único ponto que escolhe a implementação: hoje o mock, na Fase 3 o cliente Socket.IO.
-- Planejado: token em `expo-secure-store`; layout em AsyncStorage (revisão + snapshot); imagens em cache de arquivo por `assetId`.
+- As telas só conhecem a interface `DeckService` (`core/deck-service.ts`). `app/_layout.tsx` é o único ponto que escolhe a implementação: o cliente HTTP + Socket.IO ou, com `EXPO_PUBLIC_TAPDECK_MOCK=1`, o mock.
+- Endereço e token do PC ficam em `expo-secure-store`. Planejado: layout em AsyncStorage (revisão + snapshot); imagens em cache de arquivo por `assetId`.
 - Conexão: máquina de estados `idle → connecting → connected → reconnecting → offline`, com backoff exponencial limitado.
 - Botão: `idle → pressing → executing → success | error → idle`; `disabled` quando offline.
 - Android: tráfego HTTP/WS sem TLS na LAN exige liberar *cleartext* (via `expo-build-properties`) — precisa de *development build*/APK, não funciona no Expo Go em todos os casos; validar no spike S2.
@@ -364,6 +367,8 @@ HTTP/WebSocket **sem TLS** na LAN: alguém capaz de espionar o tráfego do Wi-Fi
 
 ### 8.3 Pareamento
 
+Até a web e o PIN existirem, o próprio servidor cria a sessão e mostra o QR no terminal do PC (Enter gera outro). Quem vê o terminal já controla o PC, então isso não abre acesso novo. O código aparece só dentro do QR, nunca como texto. O fluxo final é este:
+
 ```mermaid
 sequenceDiagram
   participant W as Web (admin)
@@ -384,7 +389,7 @@ sequenceDiagram
 
 - **Desenvolvimento:** `pnpm dev:server` (Windows nativo, ou com `FakePlatformAdapter` em qualquer SO), `pnpm dev:web`, `pnpm dev:mobile`.
 - **Dados:** `%APPDATA%\Tapdeck\` (`tapdeck.db`, `assets/`, `logs/`).
-- **Configuração:** variáveis `TAPDECK_PORT` (padrão a definir), `TAPDECK_DATA_DIR`, `TAPDECK_ADAPTER=windows|fake`.
+- **Configuração:** variáveis `TAPDECK_PORT` (padrão 3737), `TAPDECK_DATA_DIR`, `TAPDECK_ADAPTER=windows|fake`, `TAPDECK_HOST` (IP que vai no QR; sem ele, é detectado, ignorando redes virtuais).
 - **Rede:** `scripts/windows-firewall.ps1` cria a regra de entrada para a porta no perfil Privado. Roteador com "isolamento de clientes" bloqueia o celular.
 - **Uso diário (MVP):** `scripts/start.ps1` abre o servidor na sessão do usuário. Bandeja + início automático ficam no pós-MVP.
 - **Observabilidade:** logs estruturados (pino), `/api/health`, tela de Atividade.
@@ -413,7 +418,7 @@ sequenceDiagram
 | 006 | Cliente envia só `buttonId`; ações vêm do banco | Proposta |
 | 007 | Pareamento por QR + token por dispositivo (PIN só para admin) | Proposta |
 | 008 | HTTP/WS sem TLS na LAN no MVP; TLS com pinning depois | Proposta |
-| 009 | `PlatformAdapter`; teclas via biblioteca nativa (ex.: fork do nut.js) **ou** PowerShell/Win32 — decidir no spike S1 | Aberta |
+| 009 | `PlatformAdapter`; teclas por uma sessão persistente do PowerShell ([ADR-009](./adr/0009-teclas-no-windows.md)) | Aceita |
 | 010 | Sincronização por `revision` + refetch do snapshot | Proposta |
 
 ## 12. Evolução prevista
