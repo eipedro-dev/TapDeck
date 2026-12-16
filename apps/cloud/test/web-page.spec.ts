@@ -48,7 +48,16 @@ it('never lets the browser keep an answer of the API', async () => {
   const { headers, body } = await request(cloud.url).get('/api/health');
 
   expect(headers['cache-control']).toBe('no-store');
-  expect(body).toEqual({ ok: true });
+  expect(body).toMatchObject({ ok: true });
+});
+
+// Os limites por IP dependem disto: quem inventa o cabeçalho não pode virar outra pessoa.
+it('reads the address written by the hosting, not the one the caller made up', async () => {
+  const { body } = await request(cloud.url)
+    .get('/api/health')
+    .set('X-Forwarded-For', '203.0.113.1, 198.51.100.7');
+
+  expect(body).toEqual({ ok: true, ip: '198.51.100.7' });
 });
 
 it('sends the session cookies only over HTTPS and out of reach of scripts', async () => {

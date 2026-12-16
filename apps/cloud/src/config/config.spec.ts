@@ -39,6 +39,16 @@ it.each([
   expect(() => loadConfig({ ...PRODUCTION, [name]: undefined })).toThrow(name);
 });
 
+it('uses the address given by Render when no other is set', () => {
+  const env = {
+    ...PRODUCTION,
+    TAPDECK_CLOUD_ORIGIN: undefined,
+    RENDER_EXTERNAL_URL: 'https://tapdeck.onrender.example',
+  };
+
+  expect(loadConfig(env).origin).toBe('https://tapdeck.onrender.example');
+});
+
 it('requires HTTPS in production', () => {
   expect(() =>
     loadConfig({

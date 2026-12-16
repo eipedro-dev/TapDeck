@@ -11,6 +11,8 @@ const EnvSchema = z.object({
   /** O Render escolhe a porta e avisa por aqui. */
   PORT: z.coerce.number().int().min(1).max(65535).default(DEFAULT_PORT),
   TAPDECK_CLOUD_ORIGIN: z.url({ protocol: /^https?$/ }).optional(),
+  /** O Render avisa por aqui o endereço que deu ao serviço. */
+  RENDER_EXTERNAL_URL: z.url({ protocol: /^https$/ }).optional(),
   TAPDECK_CLOUD_DATABASE_URL: z.string().min(1).optional(),
   TAPDECK_CLOUD_DATABASE_TOKEN: z.string().min(1).optional(),
   TAPDECK_CLOUD_JWT_SECRET: z.string().min(32).optional(),
@@ -21,9 +23,8 @@ const EnvSchema = z.object({
 });
 type Env = z.infer<typeof EnvSchema>;
 
-/** Sem estas, a nuvem não sobe em produção. */
+/** Sem estas e sem um endereço HTTPS, a nuvem não sobe em produção. */
 const REQUIRED_IN_PRODUCTION = [
-  'TAPDECK_CLOUD_ORIGIN',
   'TAPDECK_CLOUD_DATABASE_URL',
   'TAPDECK_CLOUD_JWT_SECRET',
   'TAPDECK_CLOUD_SETUP_INVITE',
@@ -65,14 +66,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
   const { data } = parsed;
   const production = data.NODE_ENV === 'production';
-  if (production) requireProductionSettings(data);
+  const origin = data.TAPDECK_CLOUD_ORIGIN ?? data.RENDER_EXTERNAL_URL;
+  if (production) requireProductionSettings(data, origin);
 
   return {
     production,
     port: data.PORT,
-    origin: new URL(
-      data.TAPDECK_CLOUD_ORIGIN ?? `http://localhost:${data.PORT}`,
-    ).origin,
+    origin: new URL(origin ?? `http://localhost:${data.PORT}`).origin,
     database: data.TAPDECK_CLOUD_DATABASE_URL
       ? {
           url: data.TAPDECK_CLOUD_DATABASE_URL,
@@ -94,12 +94,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   };
 }
 
-function requireProductionSettings(env: Env): void {
+function requireProductionSettings(env: Env, origin?: string): void {
   const missing = REQUIRED_IN_PRODUCTION.filter((name) => !env[name]);
   if (missing.length > 0) {
     throw new Error(`Faltam variáveis de produção: ${missing.join(', ')}`);
   }
-  if (!env.TAPDECK_CLOUD_ORIGIN?.startsWith('https://')) {
+  if (!origin?.startsWith('https://')) {
     throw new Error('TAPDECK_CLOUD_ORIGIN precisa começar com https://');
   }
 }

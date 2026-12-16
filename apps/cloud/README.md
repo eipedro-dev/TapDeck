@@ -22,20 +22,28 @@ Para desenvolver com recarga automática, use `pnpm dev:cloud` e `pnpm dev:web`.
 
 No PC, tudo é opcional. Na hospedagem, a nuvem não sobe se faltar uma variável marcada como obrigatória.
 
-| Variável                       | Obrigatória | Segredo | Para quê                                                   |
-| ------------------------------ | :---------: | :-----: | ---------------------------------------------------------- |
-| `NODE_ENV`                     |     sim     |         | `production` exige HTTPS e as variáveis abaixo.            |
-| `PORT`                         |             |         | Porta. A hospedagem define sozinha; o padrão é `3800`.     |
-| `TAPDECK_CLOUD_ORIGIN`         |     sim     |         | Endereço público da web.                                   |
-| `TAPDECK_CLOUD_DATABASE_URL`   |     sim     |         | Banco no Turso. Sem ela, usa o arquivo `data/cloud.db`.    |
-| `TAPDECK_CLOUD_DATABASE_TOKEN` |  no Turso   |   sim   | Acesso ao banco.                                           |
-| `TAPDECK_CLOUD_JWT_SECRET`     |     sim     |   sim   | Assina as sessões.                                         |
-| `TAPDECK_CLOUD_SETUP_INVITE`   |     sim     |   sim   | Código do primeiro cadastro.                               |
-| `TAPDECK_CLOUD_MAIL_URL`       |     sim     |         | Script do Gmail que envia os e-mails.                      |
-| `TAPDECK_CLOUD_MAIL_SECRET`    |     sim     |   sim   | Senha desse script.                                        |
-| `TAPDECK_CLOUD_PROXY_HOPS`     |             |         | Proxies da hospedagem na frente: define de quem é cada IP. |
+| Variável                       |  Obrigatória   | Segredo | Para quê                                                          |
+| ------------------------------ | :------------: | :-----: | ----------------------------------------------------------------- |
+| `NODE_ENV`                     |      sim       |         | `production` exige HTTPS e as variáveis abaixo.                   |
+| `PORT`                         |                |         | Porta. A hospedagem define sozinha; o padrão é `3800`.            |
+| `TAPDECK_CLOUD_ORIGIN`         | fora do Render |         | Endereço público da web. No Render, vem de `RENDER_EXTERNAL_URL`. |
+| `TAPDECK_CLOUD_DATABASE_URL`   |      sim       |         | Banco no Turso. Sem ela, usa o arquivo `data/cloud.db`.           |
+| `TAPDECK_CLOUD_DATABASE_TOKEN` |    no Turso    |   sim   | Acesso ao banco.                                                  |
+| `TAPDECK_CLOUD_JWT_SECRET`     |      sim       |   sim   | Assina as sessões.                                                |
+| `TAPDECK_CLOUD_SETUP_INVITE`   |      sim       |   sim   | Código do primeiro cadastro.                                      |
+| `TAPDECK_CLOUD_MAIL_URL`       |      sim       |         | Script do Gmail que envia os e-mails.                             |
+| `TAPDECK_CLOUD_MAIL_SECRET`    |      sim       |   sim   | Senha desse script.                                               |
+| `TAPDECK_CLOUD_PROXY_HOPS`     |                |         | Proxies da hospedagem na frente: define de quem é cada IP.        |
 
 O modelo está em [`.env.example`](.env.example). Nenhum segredo entra no Git.
+
+## Publicar
+
+A hospedagem está descrita em [`render.yaml`](../../render.yaml), e o passo a passo em [`docs/PUBLICAR.md`](../../docs/PUBLICAR.md). Com a nuvem no ar, confira HTTPS, cabeçalhos, rotas fechadas e a leitura do IP:
+
+```powershell
+pnpm check:cloud https://seu-tapdeck.onrender.com
+```
 
 ## Quem pode o quê
 
@@ -49,10 +57,10 @@ Toda rota exige a sessão do navegador, a não ser que diga outra coisa com `@Ac
 | `account` | Sessão do navegador ou do celular.                            |
 | `pc`      | Um PC vinculado, com o token dele.                            |
 
-| Canal Socket.IO | Quem entra    | O que passa                                                                    |
-| --------------- | ------------- | ------------------------------------------------------------------------------ |
+| Canal Socket.IO | Quem entra    | O que passa                                                                                    |
+| --------------- | ------------- | ---------------------------------------------------------------------------------------------- |
 | `/web`          | sessão da web | Só recebe: `layout:changed`, `device:presence`, `pc:presence`, `activity:new`, `sync:changed`. |
-| `/pc`           | token do PC   | Recebe só `sync:changed`, sem dados. Envia `pc:status` e `pc:devices`.         |
+| `/pc`           | token do PC   | Recebe só `sync:changed`, sem dados. Envia `pc:status` e `pc:devices`.                         |
 
 ## Banco de dados
 
