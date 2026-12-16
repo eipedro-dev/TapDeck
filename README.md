@@ -71,8 +71,9 @@ O repositório encontra-se em desenvolvimento ativo, com a fundação do monorep
 - **Central Web (`apps/web`) — interface com estado local**:
   - Roteamento com TanStack Router para Visão Geral (`/`), Construtor do Deck (`/deck`), Páginas (`/paginas`), Biblioteca (`/biblioteca`), Botões Personalizados (`/personalizados`), Dispositivos (`/dispositivos`) e Configurações (`/configuracoes`).
   - Construtor visual de grade, editor de botões (rótulo, ícone, cor e ação), prévia do dispositivo mobile, biblioteca de atalhos e suporte a tema escuro.
-- **Mobile (`apps/mobile`) e Server (`apps/server`) — estrutura inicial e spikes**:
-  - `apps/mobile`: app Expo inicializado com `SpikeScreen.tsx` (validação de rede Socket.IO, câmera para QR Code e grade animada com Reanimated) e teste de renderização (`App.test.tsx`).
+- **Mobile (`apps/mobile`) — interface com dados simulados**:
+  - Painel em paisagem com grade 4×3 paginada por deslize, tela de conexão (QR Code e código simulados) e configurações, com `expo-router`. Ainda sem rede nem câmera.
+- **Server (`apps/server`) — estrutura inicial e spikes**:
   - `apps/server`: aplicação NestJS inicializada com módulo base, endpoint raiz retornando metadados e `PROTOCOL_VERSION`, além de testes unitários e E2E de scaffold.
   - `spikes/`: protótipos de validação técnica para execução de comandos no Windows (`spikes/s1-windows`) e latência de rede via Socket.IO (`spikes/s2-network`).
 
@@ -89,7 +90,7 @@ As funcionalidades abaixo estão especificadas na documentação ([`docs/PRD.md`
   - Gateways Socket.IO (`/device` e `/admin`) com pareamento por QR Code (token único, expiração de 2 minutos), revogação imediata de dispositivos, idempotência por `requestId` e restrição a IPs privados/loopback.
   - `PlatformAdapter` e `WindowsPlatformAdapter` usando sessão persistente do PowerShell (`spawn` sem `shell: true`, conforme decidido em [`docs/adr/0009-teclas-no-windows.md`](docs/adr/0009-teclas-no-windows.md)).
 - **Aplicativo Mobile completo (Fases 1B e 3)**:
-  - Shell de produção com navegação, tela de pareamento via QR Code, grade paginada por deslize, feedback háptico (`expo-haptics`), `keep-awake`, cache offline com `AsyncStorage` e reconexão automática com Socket.IO real.
+  - Leitura real do QR Code, estados executando/sucesso/erro dos botões, `keep-awake`, cache offline com `AsyncStorage` e reconexão automática com Socket.IO real.
 - **Integração Web ↔ Server real e E2E (Fase 3)**:
   - Substituição do estado local/simulado da web por cliente HTTP/WebSocket real (`TapdeckApi`), atualização em tempo real entre web e celular, testes E2E com Playwright e Maestro, e scripts auxiliares (`scripts/start.ps1` e `scripts/windows-firewall.ps1`).
 - **Pós-MVP**:
@@ -114,7 +115,7 @@ As funcionalidades abaixo estão especificadas na documentação ([`docs/PRD.md`
 | :--------------------- | :----------------------- | :----------------------------------------------------------------------------------------------------------------------- |
 | **Monorepo & Tooling** | Raiz / `packages/config` | `pnpm` workspaces (`pnpm@12.25.1`), TypeScript, ESLint, Prettier, Husky, `lint-staged`, `commitlint`                     |
 | **Central Web**        | `apps/web`               | React 19, Vite 8, Tailwind CSS v4, TanStack Router, TanStack Query, Radix UI, Lucide React, Reicon (`reicon-react`), Zod |
-| **App Mobile**         | `apps/mobile`            | Expo (`~58`), React Native (`0.88`), React 19, React Native Reanimated, `expo-camera`, `socket.io-client`                |
+| **App Mobile**         | `apps/mobile`            | Expo (`~58`), React Native (`0.88`), React 19, `expo-router`, React Native Reanimated, Reicon (`reicon-react-native`)    |
 | **Servidor Windows**   | `apps/server`            | Node.js 22+, NestJS 12, Express (`@nestjs/platform-express`), `oxlint` _(planejado: SQLite, Drizzle ORM, Socket.IO)_     |
 | **Contratos**          | `packages/shared`        | TypeScript, Zod (`zod@4`), `tsup`, Vitest                                                                                |
 | **Design Tokens**      | `packages/design-tokens` | TypeScript, CSS Custom Properties, `tsup`, Vitest                                                                        |
@@ -147,7 +148,7 @@ flowchart LR
   M -->|HTTP + WebSocket · Wi-Fi local| S
 ```
 
-> **Estado atual:** `apps/web` opera com estado local em memória/navegador, `apps/mobile` executa a tela de spike de rede/QR/grade e `apps/server` está em estágio inicial (scaffold NestJS). A integração completa via API REST e Socket.IO faz parte das Fases 2 e 3 em [`docs/TASKS.md`](docs/TASKS.md).
+> **Estado atual:** `apps/web` opera com estado local em memória/navegador, `apps/mobile` usa um serviço simulado em memória e `apps/server` está em estágio inicial (scaffold NestJS). A integração completa via API REST e Socket.IO faz parte das Fases 2 e 3 em [`docs/TASKS.md`](docs/TASKS.md).
 
 Documentação complementar de arquitetura:
 
@@ -184,7 +185,7 @@ TapDeck/
 ├─ scripts/
 │  └─ doctor.mjs                # Diagnóstico de ambiente e interfaces de rede
 ├─ spikes/
-│  ├─ mobile/                   # Tela descartável de validação no Expo
+│  ├─ mobile/                   # Tela descartável de validação no Expo (arquivada)
 │  ├─ s1-windows/               # Testes de execução de teclas/ações no Windows
 │  └─ s2-network/               # Testes de latência Socket.IO na LAN
 ├─ .npmrc                       # node-linker=hoisted para compatibilidade com Metro/Expo
@@ -275,7 +276,7 @@ O projeto conta com suítes de testes automatizados distribuídas por pacote/apl
 - **`packages/shared`** (Vitest): testes de contratos Zod, layout, protocolo e validação dos 24 botões da biblioteca.
 - **`packages/design-tokens`** (Vitest): testes dos tokens de design.
 - **`apps/web`** (Vitest + Testing Library): testes de roteamento, dashboard, modelo de deck, ícones e contraste de rótulos.
-- **`apps/mobile`** (Jest + `jest-expo` + Testing Library): teste inicial de renderização do app.
+- **`apps/mobile`** (Jest + `jest-expo` + Testing Library): grade, estados de conexão, modo offline e navegação entre as telas.
 - **`apps/server`** (Jest + Supertest): testes unitários (`app.controller.spec.ts`) e E2E (`test/app.e2e-spec.ts`).
 
 Comandos de verificação na raiz do repositório:

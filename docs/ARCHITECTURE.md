@@ -41,7 +41,7 @@ Princípios:
 |---|---|---|---|
 | Monorepo | **pnpm workspaces** (Turborepo só se o cache de build fizer falta) | Simples, rápido, sem camada extra. | Proposta |
 | Linguagem | **TypeScript** estrito em tudo | Contratos compartilhados. | Decidido |
-| Mobile | **Expo + React Native**, Reanimated, Gesture Handler, expo-camera, expo-haptics, expo-secure-store, expo-keep-awake, AsyncStorage, **Reicon** (`reicon-react-native`) | Já escolhido; Reanimated roda animações na thread de UI (importante no A10). | Decidido (libs: proposta) |
+| Mobile | **Expo + React Native**, expo-router, Reanimated, expo-linear-gradient, expo-camera, `Vibration` (React Native), expo-secure-store, expo-keep-awake, AsyncStorage, **Reicon** (`reicon-react-native`) | Já escolhido; Reanimated roda animações na thread de UI (importante no A10). | Decidido (libs: proposta) |
 | Web | **React + Vite + Tailwind**, React Router, TanStack Query, Zustand, react-hook-form + zod, **dnd-kit**, **Reicon** (`reicon-react`) | Já escolhido; Query para dados do servidor, Zustand só para estado local do editor. | Decidido (libs: proposta) |
 | Server | **NestJS** (Node LTS) + `@nestjs/websockets` (Socket.IO) | Você já conhece Nest; módulos, DI e testes combinam com "arquitetura modular" e o portfólio. | Proposta |
 | Banco | **SQLite** via **Drizzle ORM + better-sqlite3** | Leve, sem engine extra (Prisma complica empacotamento depois). | Proposta |
@@ -179,6 +179,7 @@ CREATE TABLE buttons (
   icon_kind TEXT NOT NULL CHECK (icon_kind IN ('builtin','image')),
   icon_ref TEXT NOT NULL,         -- nome do ícone (registro Reicon) OU asset id
   color TEXT NOT NULL,            -- #RRGGBB
+  gradient INTEGER NOT NULL DEFAULT 0, -- 1 = fundo com o gradiente de marca no lugar de color
   action_json TEXT NOT NULL,      -- validado com ActionSchema
   library_key TEXT,               -- origem na biblioteca (opcional)
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
@@ -322,20 +323,23 @@ src/
 ```
 app/                      # expo-router
 ├─ index.tsx              # decide: pareamento ou painel
-├─ pair.tsx               # scanner de QR
+├─ pair.tsx               # conexão: QR e código de pareamento
 ├─ panel.tsx              # grade + pager
 └─ settings.tsx
 src/
 ├─ features/{pairing,panel,settings}/
-├─ core/{connection,layout-cache,secure-token}/
-├─ components/            # DeckButton, StatusPill, PageDots
+├─ core/                  # DeckService (interface), providers e hooks
+├─ mocks/                 # serviço em memória até a Fase 3
+├─ components/            # DeckButton, StatusPill, Screen
 └─ i18n/
 ```
-- Token em `expo-secure-store`; layout em AsyncStorage (revisão + snapshot); imagens em cache de arquivo por `assetId`.
+- As telas só conhecem a interface `DeckService` (`core/deck-service.ts`). `app/_layout.tsx` é o único ponto que escolhe a implementação: hoje o mock, na Fase 3 o cliente Socket.IO.
+- Planejado: token em `expo-secure-store`; layout em AsyncStorage (revisão + snapshot); imagens em cache de arquivo por `assetId`.
 - Conexão: máquina de estados `idle → connecting → connected → reconnecting → offline`, com backoff exponencial limitado.
 - Botão: `idle → pressing → executing → success | error → idle`; `disabled` quando offline.
 - Android: tráfego HTTP/WS sem TLS na LAN exige liberar *cleartext* (via `expo-build-properties`) — precisa de *development build*/APK, não funciona no Expo Go em todos os casos; validar no spike S2.
-- Tela sempre ligada (`expo-keep-awake`), modo imersivo e orientação travada em retrato (opção de paisagem depois).
+- Tela sempre ligada (`expo-keep-awake`), modo imersivo (ambos pendentes) e orientação travada em **paisagem**.
+- Vibração pela API `Vibration` do React Native, que funciona no Expo Go sem dependência extra.
 - Orçamento de performance: grade com componentes memoizados, animações só com Reanimated (`transform`/`opacity`), **sem blur e sem sombras pesadas**.
 
 ## 8. Segurança

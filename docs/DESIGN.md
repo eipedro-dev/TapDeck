@@ -38,7 +38,9 @@ Direção esquerda → direita, na ordem **visual** da imagem: `#D9C3AB` → `#F
 /* stops distribuídos por igual até confirmar as posições reais */
 ```
 
-Uso do gradiente (reservado, para continuar "único"): indicador de página ativa, anel/varredura do estado *executando*, linha de marca no cabeçalho da web, splash/tela de pareamento. **Não** usar como fundo de botões do usuário nem em texto corrido.
+Uso do gradiente (reservado, para continuar "único"): indicador de página ativa, anel/varredura do estado *executando*, linha de marca no cabeçalho da web, splash/tela de pareamento. **Não** usar em texto corrido.
+
+Fundo de botão: permitido quando o botão tem `gradient: true` (no lugar da cor). Na célula ele corre na diagonal, do preto (canto superior esquerdo) ao bege (canto inferior direito), com o laranja em 92% para o nome em branco manter ≥ 3:1. É estático, nunca animado.
 
 ### 2.3 Extensões — PROPOSTA (não existem no DS)
 
@@ -137,7 +139,7 @@ Enquanto o logo não existe, usar um **wordmark provisório** em texto ("Tapdeck
 ## 7. Componentes
 
 ### 7.1 `DeckButton` (célula da grade)
-- Quadrado, raio `md`, preenchimento = cor do botão, ícone/imagem centralizado e rótulo embaixo (máx. 2 linhas, ellipsis).
+- Ocupa a célula toda (retangular em paisagem), raio `md`, preenchimento = cor do botão ou gradiente de marca (§2.2), número da posição em JetBrains Mono no canto superior esquerdo, ícone/imagem centralizado e rótulo embaixo (máx. 2 linhas, ellipsis).
 - Alvo ≥ 48 dp (na prática bem maior no A10).
 - Estados: `idle`, `pressed`, `executing`, `success`, `error`, `disabled` (offline), e na web `selected`, `drop-target`, `dragging`.
 - Imagem de fundo: rótulo com escurecimento sutil por baixo para garantir contraste.
@@ -165,23 +167,25 @@ Cartão `surface-raised`; QR em fundo branco (contraste necessário para leitura
 
 ## 8. Telas — Mobile
 
+Orientação travada em **paisagem**.
+
 ```
-┌─────────────────────────┐
-│ ● Conectado     Principal│  ← pílula de status + nome da página
-│ ┌─────┬─────┬─────┬─────┐│
-│ │Vol +│Vol −│Mudo │Play ││
-│ ├─────┼─────┼─────┼─────┤│
-│ │ ... │ ... │ ... │ ... ││  grade 4×6 (padrão), mín. 2×3
-│ └─────┴─────┴─────┴─────┘│
-│         ● ○ ○           │  ← indicador de páginas
-└─────────────────────────┘
+┌────────────────────────────────────────────────────┐
+│ Tapdeck │ Principal        ● Conectado PC-PEDRO ⌔ │  ← página + pílula de status
+│ ┌──────────┬──────────┬──────────┬──────────┐      │
+│ │01 Chrome │02 Discord│03 Spotify│04 Steam  │      │
+│ ├──────────┼──────────┼──────────┼──────────┤      │  grade 4×3 por página, mín. 2×3
+│ │   ...    │   ...    │   ...    │   ...    │      │
+│ └──────────┴──────────┴──────────┴──────────┘      │
+│ Pronto para enviar      ● ○         Configurações  │  ← indicador de páginas
+└────────────────────────────────────────────────────┘
 ```
 
 | Tela | Conteúdo |
 |---|---|
-| **Pareamento** | Explicação curta, visor da câmera com moldura laranja, estados de permissão negada / QR inválido / expirado / servidor inalcançável. |
+| **Conexão** (pareamento) | Estado atual, código de pareamento manual, explicação curta, visor da câmera com moldura laranja, estados de permissão negada / QR inválido / expirado / servidor inalcançável. |
 | **Painel** | Grade em modo imersivo, pager horizontal, pílula de status, offline com layout em cache. |
-| **Configurações** (gesto discreto ou ícone no cabeçalho) | Vibração (liga/desliga), manter tela ligada, nome do servidor, esquecer servidor/refazer pareamento, versão. |
+| **Configurações** (gesto discreto ou ícone no cabeçalho) | Vibração (liga/desliga), indicador de status (desligado, some só enquanto conectado), manter tela ligada, nome do servidor, esquecer servidor/refazer pareamento, versão. |
 
 ## 9. Telas — Web
 

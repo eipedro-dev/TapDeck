@@ -34,6 +34,7 @@ export const UpdateButtonInput = ButtonBase.pick({
   label: true,
   icon: true,
   color: true,
+  gradient: true,
   action: true,
 }).partial();
 export type UpdateButtonInput = z.infer<typeof UpdateButtonInput>;

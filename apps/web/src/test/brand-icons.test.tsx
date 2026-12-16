@@ -25,14 +25,19 @@ describe("local brand icons", () => {
     }
   });
 
-  it("has a valid local SVG file for every registered brand that is not pending", () => {
+  it("has a valid local file for every registered brand that is not pending", () => {
     for (const [brand, info] of Object.entries(BRAND_ICONS)) {
-      const src = `/assets/icons/${info.group}/${brand}.svg`;
+      const src = `/assets/icons/${info.group}/${brand}.${info.format ?? "svg"}`;
       if (info.pending) {
         expect(existsSync(publicFile(src)), `${brand} is pending but the file exists`).toBe(false);
         continue;
       }
       expect(existsSync(publicFile(src)), `missing ${src}`).toBe(true);
+      if (info.format === "webp") {
+        const header = readFileSync(publicFile(src)).subarray(0, 12).toString("latin1");
+        expect(header, brand).toMatch(/^RIFF[\s\S]{4}WEBP$/);
+        continue;
+      }
       const svg = readFileSync(publicFile(src), "utf8");
       expect(svg.trimStart().startsWith("<svg"), brand).toBe(true);
       expect(svg, brand).toContain("viewBox=");
@@ -43,7 +48,7 @@ describe("local brand icons", () => {
   });
 
   it("builds local paths grouped by apps and games, and none for pending or unknown brands", () => {
-    expect(brandIconSrc("googlechrome")).toBe("/assets/icons/apps/googlechrome.svg");
+    expect(brandIconSrc("googlechrome")).toBe("/assets/icons/apps/googlechrome.webp");
     expect(brandIconSrc("steam")).toBe("/assets/icons/games/steam.svg");
     expect(brandIconSrc(PENDING_BRAND)).toBeUndefined();
     expect(brandIconSrc("not-a-brand")).toBeUndefined();
@@ -55,7 +60,7 @@ describe("local brand icons", () => {
       <DeckIcon item={{ icon: "Globe2", brand: "googlechrome", name: "Chrome" }} />,
     );
     const img = container.querySelector("img");
-    expect(img).toHaveAttribute("src", "/assets/icons/apps/googlechrome.svg");
+    expect(img).toHaveAttribute("src", "/assets/icons/apps/googlechrome.webp");
     expect(img).toHaveAttribute("alt", "Logotipo Chrome");
   });
 

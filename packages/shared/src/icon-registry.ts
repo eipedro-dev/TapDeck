@@ -13,6 +13,9 @@ export const ICON_KEYS = [
   'skip-next',
   'skip-previous',
   'stop',
+  'shuffle',
+  'repeat',
+  'playlist',
   // captura
   'screenshot',
   'crop',
@@ -49,11 +52,18 @@ export const ICON_KEYS = [
   'video',
   'camera',
   'mic',
+  'mic-mute',
   'headphones',
   'monitor',
   'mail',
   'chat',
   'download',
+  // marcas
+  'chrome',
+  'discord',
+  'spotify',
+  'figma',
+  'docker',
 ] as const;
 
 export type IconKey = (typeof ICON_KEYS)[number];

@@ -1,19 +1,46 @@
 {
   "name": "@tapdeck/mobile",
   "jest": {
-    "preset": "jest-expo"
+    "preset": "jest-expo",
+    "setupFiles": [
+      "./jest.setup.js"
+    ],
+    "moduleNameMapper": {
+      "^react-native-reanimated/mock$": "<rootDir>/__mocks__/reanimated.js",
+      "^reicon-react-native/(.+)$": "<rootDir>/node_modules/reicon-react-native/$1.js"
+    },
+    "testMatch": [
+      "**/*.test.{ts,tsx}"
+    ],
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|reicon-react-native))",
+      "/node_modules/react-native-reanimated/plugin/",
+      "/node_modules/@react-native/babel-preset/"
+    ]
   },
   "version": "1.0.0",
-  "main": "index.ts",
+  "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/jetbrains-mono": "^0.4.1",
+    "@expo-google-fonts/jost": "^0.4.2",
     "@tapdeck/design-tokens": "workspace:*",
     "@tapdeck/shared": "workspace:*",
     "expo": "~58.1.1",
     "expo-camera": "~58.0.14",
+    "expo-constants": "~58.0.16",
+    "expo-font": "~58.0.12",
+    "expo-linear-gradient": "~58.0.4",
+    "expo-linking": "~58.0.17",
+    "expo-router": "~58.1.0",
     "expo-status-bar": "~58.0.5",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-svg": "15.16.0",
+    "react-native-worklets": "0.13.0",
+    "reicon-react-native": "^1.1.0",
     "socket.io-client": "^4.8.4"
   },
   "devDependencies": {

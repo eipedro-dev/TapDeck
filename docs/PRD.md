@@ -87,7 +87,7 @@ Prioridade: **P0** = MVP obrigatório · **P1** = MVP desejável · **P2** = pó
 | RF-M09 | Vibração ao tocar, com opção de ligar/desligar. | P0 |
 | RF-M10 | Manter a tela ligada enquanto o painel está aberto (opção). | P1 |
 | RF-M11 | Esquecer o servidor e refazer o pareamento. | P0 |
-| RF-M12 | Código de pareamento manual (fallback se a câmera falhar). | P2 |
+| RF-M12 | Código de pareamento manual (fallback se a câmera falhar). A tela foi antecipada para a Fase 1, com dados simulados; o suporte no servidor continua P2. | P2 |
 
 ### 6.2 Web (RF-W)
 | ID | Requisito | Prior. |
@@ -201,7 +201,7 @@ Desligar/Reiniciar ficam de fora do MVP por serem destrutivos; entrarão depois 
 
 ## 12. Premissas (confirmar)
 
-- **P-01:** "24 botões" = tamanho da biblioteca inicial; a grade padrão de uma página nova é **4×6 (24 células)**.
+- **P-01:** "24 botões" = tamanho da biblioteca inicial; a grade padrão de uma página nova é **4×6 (24 células)**. O painel do celular roda em paisagem e foi desenhado para **4 colunas × 3 linhas** por página; rever o padrão do contrato ao integrar a web.
 - **P-02:** No MVP o celular não edita botões; só executa e tem configurações locais (vibração, tela ligada, esquecer servidor).
 - **P-03:** Stack sugerida e ainda **não validada**: NestJS, Drizzle + better-sqlite3, pnpm workspaces (ver ARCHITECTURE).
 - **P-04:** Código, commits e testes em inglês; documentação e UI em português.

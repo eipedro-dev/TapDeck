@@ -1,0 +1,136 @@
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import type { ConnectionStatus } from '@tapdeck/shared';
+import { Stack } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+import type { ReactNode } from 'react';
+import { Vibration } from 'react-native';
+import { DeckProvider } from '../src/core/deck-provider';
+import { SettingsProvider } from '../src/core/settings-provider';
+import { PanelScreen } from '../src/features/panel/panel-screen';
+import { SettingsScreen } from '../src/features/settings/settings-screen';
+import { layoutPager, makeButton, makePage, makeService } from './support';
+
+const vibrate = jest.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+
+beforeEach(() => vibrate.mockClear());
+
+async function renderPanel(context: ReturnType<typeof makeService>) {
+  await renderRouter(
+    // Com `Stack`, como no app: o painel continua montado atrás das Configurações.
+    { _layout: () => <Stack />, panel: PanelScreen, settings: SettingsScreen },
+    {
+      initialUrl: '/panel',
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <DeckProvider service={context.service}>
+          <SettingsProvider>{children}</SettingsProvider>
+        </DeckProvider>
+      ),
+    },
+  );
+  return context;
+}
+
+const toggle = async (label: string) => {
+  await fireEvent.press(screen.getByText('Configurações'));
+  await fireEvent(screen.getByLabelText(label), 'valueChange', false);
+  await fireEvent.press(screen.getByText('Voltar ao painel'));
+};
+
+it.each<[ConnectionStatus, string]>([
+  ['connected', 'Conectado'],
+  ['connecting', 'Conectando…'],
+  ['reconnecting', 'Reconectando…'],
+  ['offline', 'Sem conexão com o PC'],
+  ['idle', 'Sem conexão com o PC'],
+])('shows the %s status as "%s"', async (status, label) => {
+  await renderPanel(makeService(status));
+
+  expect(await screen.findByText(label)).toBeTruthy();
+});
+
+it('sends the button id and vibrates when pressed', async () => {
+  const { service } = await renderPanel(makeService('connected'));
+  await layoutPager();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Botão 1' }));
+
+  expect(service.press.mock.calls).toEqual([['button-1']]);
+  expect(vibrate).toHaveBeenCalledTimes(1);
+});
+
+it('does not vibrate when the setting is off', async () => {
+  const { service } = await renderPanel(makeService('connected'));
+  await layoutPager();
+  await toggle('Vibração');
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Botão 1' }));
+
+  expect(service.press).toHaveBeenCalledTimes(1);
+  expect(vibrate).not.toHaveBeenCalled();
+});
+
+it('keeps the layout visible but disabled when the connection drops', async () => {
+  const { service, setStatus } = await renderPanel(makeService('connected'));
+  await layoutPager();
+
+  await act(async () => setStatus('offline'));
+  const button = screen.getByRole('button', { name: 'Botão 1' });
+  await fireEvent.press(button);
+
+  expect(button).toBeDisabled();
+  expect(service.press).not.toHaveBeenCalled();
+  expect(vibrate).not.toHaveBeenCalled();
+});
+
+it('hides the status indicator only while connected', async () => {
+  const { setStatus } = await renderPanel(makeService('connected'));
+  await layoutPager();
+  await toggle('Indicador de status');
+
+  expect(screen.queryByText('Conectado')).toBeNull();
+
+  await act(async () => setStatus('offline'));
+  expect(screen.getByText('Sem conexão com o PC')).toBeTruthy();
+});
+
+it('updates the title after a swipe without rendering the grid again', async () => {
+  const cover = makeButton({ icon: { kind: 'image', assetId: 'cover' } });
+  const { service } = await renderPanel(
+    makeService('connected', [
+      makePage(4, 3, { id: 'a', name: 'Principal', buttons: [cover] }),
+      makePage(2, 3, { id: 'b', name: 'Mídia' }),
+    ]),
+  );
+  await layoutPager();
+  // Chamado uma vez por render da página: serve para contar renders.
+  const rendersBefore = service.getImageSource.mock.calls.length;
+  expect(screen.getByRole('header', { name: 'Principal' })).toBeTruthy();
+
+  await fireEvent(screen.getByTestId('deck-pages'), 'momentumScrollEnd', {
+    nativeEvent: { contentOffset: { x: 712, y: 0 } },
+  });
+
+  expect(screen.getByRole('header', { name: 'Mídia' })).toBeTruthy();
+  expect(screen.getByLabelText('Página 2 de 2')).toBeTruthy();
+  expect(service.getImageSource).toHaveBeenCalledTimes(rendersBefore);
+});
+
+it('tells the user when the action fails', async () => {
+  const { service } = await renderPanel(makeService('connected'));
+  service.press.mockRejectedValueOnce(new Error('socket closed'));
+  await layoutPager();
+
+  await fireEvent.press(screen.getByRole('button', { name: 'Botão 1' }));
+
+  expect(await screen.findByText('Não foi possível executar. Tente de novo.')).toBeTruthy();
+});
+
+it('offers a retry when the layout fails to load', async () => {
+  const context = makeService('connected');
+  context.service.getLayout.mockRejectedValueOnce(new Error('timeout'));
+  await renderPanel(context);
+
+  await fireEvent.press(await screen.findByText('Tentar de novo'));
+
+  expect(await screen.findByTestId('deck-pager')).toBeTruthy();
+});

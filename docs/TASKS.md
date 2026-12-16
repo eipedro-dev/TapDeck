@@ -73,18 +73,25 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
 
 ### 1B. Mobile (painel)
 
-- [ ] **T1.12 (P0) Shell do mobile** — expo-router, fontes, tokens, tema escuro, barra de status e modo imersivo, retrato.
+- [ ] **T1.12 (P0) Shell do mobile** — expo-router, fontes, tokens, tema escuro, barra de status e modo imersivo, paisagem.
+  - Feito: rotas, fontes, tokens, tema escuro, barra de status oculta e paisagem travada. Falta: modo imersivo (ocultar a barra de navegação do Android).
 - [ ] **T1.13 (P0) Pareamento** (RF-M01) — permissão de câmera, leitura de QR, estados de erro (QR inválido, expirado, sem servidor).
+  - Feito (simulado): tela de conexão, "Escanear QR Code" sem câmera e código de pareamento manual (RF-M12), com erros de código inválido e expirado. Falta: câmera, permissão, erro "sem servidor" e Maestro.
   - T: componente com scanner simulado; Maestro com `MockApi`.
-- [ ] **T1.14 (P0) Painel** (RF-M02, RF-M03) — grade com ícone/imagem/cor/rótulo, pager de páginas, indicador de página com gradiente.
+- [X] **T1.14 (P0) Painel** (RF-M02, RF-M03) — grade com ícone/imagem/cor/rótulo, pager de páginas, indicador de página com gradiente.
 - [ ] **T1.15 (P0) `DeckButton` e estados** (RF-M04, RF-M05, RF-M09) — `idle`, `pressed`, `executing`, `success`, `error`, `disabled`; animações com Reanimated; vibração opcional.
+  - Feito: `idle`, `pressed`, `disabled`, vibração opcional e "reduzir movimento", com testes. Falta: `executing`, `success`, `error` e a medição no A10.
   - CA: feedback visual < 100 ms; 60 fps no A10 (medido); respeita "reduzir movimento".
   - T: RNTL para cada estado.
-- [ ] **T1.16 (P0) Status de conexão** (RF-M06) — pílula (*conectado / reconectando / offline*) com texto + ícone, alimentada por máquina de estados simulada.
+- [X] **T1.16 (P0) Status de conexão** (RF-M06) — pílula (*conectado / reconectando / offline*) com texto + ícone, alimentada por máquina de estados simulada.
+  - Fora desta entrega: o ponto laranja pulsando em *Reconectando…* (DESIGN §7.2); hoje ele é fixo.
 - [ ] **T1.17 (P1) Configurações** (RF-M10, RF-M11) — vibração, manter tela ligada, esquecer servidor.
+  - Feito: vibração, indicador de status e esquecer computador (valores só em memória). Falta: manter a tela ligada (RF-M10) e salvar as preferências, junto com a T1.18.
 - [ ] **T1.18 (P0) Cache de layout e offline** (RF-M07) — AsyncStorage com `revision` + snapshot; imagens em cache; botões desabilitados offline.
+  - Feito: botões desabilitados offline, com teste de que o toque não dispara execução. Falta: todo o cache.
   - T: unitário (cache/invalidez por revisão) + RNTL (offline não dispara execução).
 - [ ] **T1.19 (P0) Testes do mobile** — RNTL e fluxo Maestro: pareamento (mock) → painel → toque → sucesso/erro → offline.
+  - Feito: RNTL das três telas e da navegação, com cobertura acima de 70%. Falta: Maestro e os estados de sucesso/erro.
   - CA: cobertura ≥ 70%.
 
 **Gate F1 → F2:** revisar contratos, congelar `shared` v1, registrar ADRs pendentes.
@@ -145,7 +152,7 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
 - [ ] **P2** App de bandeja + início com o Windows (Electron ou Tauri); instalador.
 - [ ] **P2** TLS autoassinado com *pinning* do fingerprint via QR.
 - [ ] **P2** Edição de botões no celular.
-- [ ] **P2** Código de pareamento manual (RF-M12); importar/exportar JSON (RF-W13); undo/redo.
+- [ ] **P2** Código de pareamento manual (RF-M12; a tela já existe, simulada — falta o server); importar/exportar JSON (RF-W13); undo/redo.
 - [ ] Volume absoluto/slider; integração OBS (WebSocket); integração com players de mídia.
 - [ ] Pastas/subpáginas; macros de múltiplos passos; Desligar/Reiniciar com confirmação.
 - [ ] Comando personalizado com allowlist e confirmação.
@@ -157,7 +164,7 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
 
 ## Premissas a confirmar
 
-- **P-01** 24 = tamanho da biblioteca inicial; grade padrão 4×6 (24 células).
+- **P-01** 24 = tamanho da biblioteca inicial; grade padrão do contrato 4×6 (24 células). No celular, em paisagem, a referência é 4×3 por página.
 - **P-02** Mobile sem edição de botões no MVP.
 - **P-03** Stack sugerida (NestJS, Drizzle + better-sqlite3, pnpm workspaces) ainda não validada.
 - **P-04** Código/commits/testes em inglês; docs e UI em português.

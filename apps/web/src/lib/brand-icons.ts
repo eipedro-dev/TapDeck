@@ -1,35 +1,37 @@
 /**
  * Logotipos de softwares e jogos usados pelos botões da biblioteca.
- * Os arquivos ficam em `public/assets/icons/<grupo>/<slug>.svg` (veja o README dessa pasta).
+ * Os arquivos ficam em `public/assets/icons/<grupo>/<slug>.<svg|webp>`.
  */
 export type BrandGroup = "apps" | "games";
 
 export interface BrandIcon {
   group: BrandGroup;
-  /** `true` enquanto o arquivo SVG ainda não existe: o botão usa um ícone genérico. */
+  /** Formato do arquivo. Sem valor, é SVG. */
+  format?: "webp";
+  /** `true` enquanto o arquivo ainda não existe: o botão usa um ícone genérico. */
   pending?: true;
 }
 
 export const BRAND_ICONS: Record<string, BrandIcon> = {
-  googlechrome: { group: "apps" },
+  googlechrome: { group: "apps", format: "webp" },
   spotify: { group: "apps" },
   notion: { group: "apps" },
-  slack: { group: "apps" },
+  slack: { group: "apps", format: "webp" },
   discord: { group: "apps" },
-  figma: { group: "apps" },
+  figma: { group: "apps", format: "webp" },
   whatsapp: { group: "apps" },
   twitch: { group: "apps" },
   youtube: { group: "apps" },
   obsstudio: { group: "apps" },
-  visualstudiocode: { group: "apps" },
+  visualstudiocode: { group: "apps", format: "webp" },
   github: { group: "apps" },
   docker: { group: "apps" },
-  microsoftword: { group: "apps" },
-  microsoftexcel: { group: "apps" },
-  microsoftpowerpoint: { group: "apps" },
+  microsoftword: { group: "apps", format: "webp" },
+  microsoftexcel: { group: "apps", format: "webp" },
+  microsoftpowerpoint: { group: "apps", format: "webp" },
   steam: { group: "games" },
   epicgames: { group: "games" },
-  valorant: { group: "games" },
+  valorant: { group: "games", format: "webp" },
 };
 
 export function isKnownBrand(brand: string | undefined): brand is string {
@@ -41,5 +43,5 @@ export function brandIconSrc(brand: string | undefined): string | undefined {
   if (!isKnownBrand(brand)) return undefined;
   const info = BRAND_ICONS[brand]!;
   if (info.pending) return undefined;
-  return `/assets/icons/${info.group}/${brand}.svg`;
+  return `/assets/icons/${info.group}/${brand}.${info.format ?? "svg"}`;
 }
