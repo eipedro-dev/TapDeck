@@ -22,8 +22,10 @@ export const createRealtime =
   (listeners) => {
     const socket = io(NAMESPACES.web, { forceNew: true, reconnectionDelayMax: 10_000 });
     let retry: number | undefined;
+    let closed = false;
     const connectLater = () => {
-      retry = window.setTimeout(() => socket.connect(), RETRY_MS);
+      // A tela pode ter fechado enquanto a sessão era renovada.
+      if (!closed) retry = window.setTimeout(() => socket.connect(), RETRY_MS);
     };
 
     listeners.onStatus("connecting");
@@ -52,6 +54,7 @@ export const createRealtime =
     }
     socket.on(EVENTS.activityNew, () => listeners.onActivity());
     return () => {
+      closed = true;
       window.clearTimeout(retry);
       socket.removeAllListeners();
       socket.disconnect();
