@@ -1,17 +1,19 @@
 import { z } from 'zod';
 import { ActionSchema } from './actions';
 
-/** Limites da grade (PRD: mínimo 2×3 = 2 colunas × 3 linhas; máximo sugerido 8 × 12; padrão 4×6). */
+/** Limites da grade em colunas × linhas (PRD: mínimo 2×3; máximo sugerido 8×12; padrão 4×3). */
 export const GRID_LIMITS = {
   minCols: 2,
   minRows: 3,
   maxCols: 8,
   maxRows: 12,
   defaultCols: 4,
-  defaultRows: 6,
+  defaultRows: 3,
 } as const;
 
 export const DEFAULT_BUTTON_COLOR = '#333333';
+/** Fundo dos botões com logotipo: escuro, para as cores de cada marca aparecerem (DESIGN §6). */
+export const LOGO_BUTTON_COLOR = '#191919';
 
 export const Id = z.string().min(1).max(64);
 export const HexColor = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
@@ -23,6 +25,10 @@ export const IconRef = z.discriminatedUnion('kind', [
 ]);
 export type IconRef = z.infer<typeof IconRef>;
 
+/** Cor do nome do botão. Sem valor, cada app escolhe a de maior contraste com o fundo. */
+export const LabelColor = z.enum(['black', 'white']);
+export type LabelColor = z.infer<typeof LabelColor>;
+
 export const ButtonBase = z.object({
   id: Id,
   pageId: Id,
@@ -33,6 +39,7 @@ export const ButtonBase = z.object({
   color: HexColor,
   /** Usa o gradiente de marca como fundo no lugar de `color` (DESIGN §2.2). */
   gradient: z.boolean().optional(),
+  labelColor: LabelColor.optional(),
   action: ActionSchema,
   libraryKey: z.string().max(64).optional(),
 });
