@@ -96,7 +96,8 @@ export const outcomeOf = (socket: Socket) =>
 export async function until(condition: () => boolean): Promise<void> {
   const deadline = Date.now() + 4_000;
   while (!condition()) {
-    if (Date.now() > deadline) throw new Error(`Never: ${condition.toString()}`);
+    if (Date.now() > deadline)
+      throw new Error(`Never: ${condition.toString()}`);
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
 }
