@@ -1,7 +1,6 @@
 import type { IncomingMessage } from 'node:http';
 import { KeyedQueue } from './keyed-queue';
 import { OneTimeCodes } from './one-time-codes';
-import { Presence } from './presence';
 import { isSameOrigin } from './same-origin';
 
 afterEach(() => jest.restoreAllMocks());
@@ -62,19 +61,6 @@ describe('OneTimeCodes', () => {
     expect(codes.take(code)).toBeUndefined();
     expect(codes.take(newer)).toBe('bia');
   });
-});
-
-it('keeps someone online while one of the connections is open', () => {
-  const presence = new Presence();
-  presence.add('pc');
-  presence.add('pc');
-
-  presence.remove('pc');
-  expect(presence.has('pc')).toBe(true);
-  presence.remove('pc');
-  expect(presence.has('pc')).toBe(false);
-  presence.remove('pc');
-  expect(presence.has('pc')).toBe(false);
 });
 
 describe('isSameOrigin', () => {

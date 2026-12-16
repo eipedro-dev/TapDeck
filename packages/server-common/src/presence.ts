@@ -6,6 +6,10 @@ export class Presence {
     return this.open.has(id);
   }
 
+  ids(): string[] {
+    return [...this.open.keys()];
+  }
+
   add(id: string): void {
     this.open.set(id, (this.open.get(id) ?? 0) + 1);
   }

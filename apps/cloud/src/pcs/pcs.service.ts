@@ -1,9 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { ApiException, createSecret, hashSecret } from '@tapdeck/server-common';
+import {
+  ApiException,
+  createSecret,
+  hashSecret,
+  Presence,
+} from '@tapdeck/server-common';
 import type { Pc, PcPresence, PcStatus } from '@tapdeck/shared';
 import { randomUUID } from 'node:crypto';
 import { Subject } from 'rxjs';
-import { Presence } from '../common/presence';
 import { PcRepository, type StoredPc } from './pc.repository';
 
 const TOKEN_BYTES = 32;
