@@ -44,7 +44,6 @@ interface DeckContextValue extends PageActions, LibraryActions {
   /** `false` se não coube, se foi cancelado ou se o servidor recusou. */
   addToDeck: (item: LibraryItem, slot?: number) => Promise<boolean>;
   updateDeckItem: (id: string, updates: UpdateButtonInput) => void;
-  saveDeckItem: (id: string) => Promise<boolean>;
   duplicateDeckItem: (button: Button) => Promise<boolean>;
   removeDeckItem: (id: string) => Promise<void>;
   moveDeckItem: (id: string, slot: number) => Promise<void>;
@@ -85,7 +84,7 @@ function LoadedDeckProvider({ layout, library, children }: LoadedDeckProviderPro
   const { api } = useServices();
   const [activePageId, setActivePageId] = useState<string | null>(null);
   const [template, setTemplate] = useState<TemplateRequest | null>(null);
-  const { edits, edit, flush, flushAll, discard } = useButtonEdits();
+  const { edits, edit, flushAll, discard } = useButtonEdits();
   const change = useOptimisticChange<Layout>(KEYS.layout);
   const mutating = useIsMutating();
 
@@ -143,7 +142,6 @@ function LoadedDeckProvider({ layout, library, children }: LoadedDeckProviderPro
       setActivePageId,
       addToDeck,
       updateDeckItem: edit,
-      saveDeckItem: flush,
 
       duplicateDeckItem: ({ id, pageId, row, col, ...button }) =>
         createButton({ ...button, label: copyName(button.label, LABEL_LIMIT) }),
@@ -175,7 +173,6 @@ function LoadedDeckProvider({ layout, library, children }: LoadedDeckProviderPro
       edits,
       addToDeck,
       edit,
-      flush,
       createButton,
       discard,
       change,

@@ -8,7 +8,7 @@ import { CustomButtonDialog } from "@/components/tapdeck/custom-button-dialog";
 import { PageHeader } from "@/components/tapdeck/page-header";
 import { Button } from "@/components/ui/button";
 
-export const Route = createFileRoute("/personalizados")({
+export const Route = createFileRoute("/_app/personalizados")({
   head: () => ({
     meta: [
       { title: "Meus botões personalizados — Tapdeck" },

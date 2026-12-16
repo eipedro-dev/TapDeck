@@ -8,11 +8,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { ServicesProvider, type Services } from "@/api/services";
-import { AppShell } from "@/components/tapdeck/app-shell";
-import { AuthGate } from "@/components/tapdeck/auth-gate";
 import { Toaster } from "@/components/ui/sonner";
-import { DeckProvider } from "@/state/deck-context";
-import { RealtimeProvider } from "@/state/server-status";
 
 function NotFoundComponent() {
   return (
@@ -42,7 +38,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold">Não foi possível abrir o Tapdeck</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Tente carregar novamente. O seu Deck continua salvo no PC.
+          Tente carregar novamente. O seu Deck continua salvo na sua conta.
         </p>
         {import.meta.env.DEV && (
           <pre className="mt-4 max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-black/40 p-3 text-left text-xs">
@@ -94,15 +90,7 @@ function RootComponent() {
     <ServicesProvider services={services}>
       <QueryClientProvider client={queryClient}>
         <HeadContent />
-        <AuthGate>
-          <RealtimeProvider>
-            <DeckProvider>
-              <AppShell>
-                <Outlet />
-              </AppShell>
-            </DeckProvider>
-          </RealtimeProvider>
-        </AuthGate>
+        <Outlet />
         <Toaster position="bottom-right" />
       </QueryClientProvider>
     </ServicesProvider>

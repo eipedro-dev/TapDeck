@@ -102,17 +102,19 @@ export const ICON_LABELS: Record<GlyphIconKey, string> = {
 };
 
 export const ERROR_MESSAGES: Record<ErrorCode | "UNREACHABLE", string> = {
-  UNREACHABLE: "O servidor não respondeu. Confira se ele está aberto neste PC.",
+  UNREACHABLE: "O Tapdeck não respondeu. Confira a sua internet.",
   VALIDATION_ERROR: "Algum dado não foi aceito. Confira os campos.",
-  UNAUTHORIZED: "Sua sessão terminou. Entre de novo com o PIN.",
+  UNAUTHORIZED: "Sua sessão terminou. Entre de novo.",
   FORBIDDEN: "Isso não pode ser feito daqui.",
   NOT_FOUND: "Isso não existe mais. A tela foi atualizada.",
-  CONFLICT: "Outra mudança chegou antes. A tela foi atualizada.",
+  CONFLICT: "Não coube ou outra mudança chegou antes. A tela foi atualizada.",
   PAIRING_INVALID: "Código inválido. Gere outro.",
   PAIRING_EXPIRED: "O código venceu. Gere outro.",
-  DEVICE_REVOKED: "Este aparelho foi removido.",
+  DEVICE_REVOKED: "Este celular foi removido.",
+  SIGNUP_REFUSED: "O cadastro não foi aceito.",
+  RESET_LINK_INVALID: "Este link já foi usado ou venceu.",
   ACTION_FAILED: "O Windows não conseguiu executar a ação.",
   PROTOCOL_MISMATCH: "O aplicativo do celular está em outra versão. Atualize-o.",
   RATE_LIMITED: "Muitas tentativas seguidas. Aguarde um pouco.",
-  INTERNAL_ERROR: "Algo deu errado no servidor.",
+  INTERNAL_ERROR: "Algo deu errado no Tapdeck. Tente de novo.",
 };

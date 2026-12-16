@@ -1,42 +1,9 @@
-/** Textos das telas ligadas ao servidor: entrada, editor de ações e dispositivos. */
+/** Textos das telas do Deck e dos dispositivos. Os da conta ficam em `pt-br-account.ts`. */
 export const strings = {
   common: {
     cancel: "Cancelar",
     retry: "Tentar de novo",
     loading: "Carregando o Tapdeck…",
-  },
-
-  auth: {
-    unreachableTitle: "O servidor do Tapdeck não respondeu",
-    unreachableHelp:
-      "No PC, rode “pnpm start:server” e deixe a janela aberta. Esta tela tenta de novo sozinha.",
-    setupTitle: "Crie o seu PIN",
-    setupHelp:
-      "Ele protege a central: sem o PIN, ninguém da sua rede consegue mudar o que os botões fazem.",
-    setupOnlyOnPc: "O PIN só pode ser criado no próprio PC, abrindo a central por “localhost”.",
-    setupSubmit: "Criar PIN e entrar",
-    loginTitle: "Entre com o seu PIN",
-    loginHelp: "É o PIN que você criou no primeiro acesso.",
-    loginSubmit: "Entrar",
-    forgot: "Esqueceu o PIN? No PC, rode “pnpm reset:pin” na pasta do projeto.",
-    pin: "PIN",
-    currentPin: "PIN atual",
-    newPin: "Novo PIN",
-    confirmPin: "Repita o PIN",
-    pinHelp: "De 6 a 12 números.",
-    pinInvalid: "Use de 6 a 12 números.",
-    pinMismatch: "Os dois PINs precisam ser iguais.",
-    wrongPin: "PIN incorreto.",
-    locked: (wait: string) => `Muitas tentativas seguidas. Aguarde ${wait} e tente de novo.`,
-    seconds: (count: number) => `${count} s`,
-    minutes: (count: number) => `${count} min`,
-    changeTitle: "PIN da central",
-    changeHelp: "Trocar o PIN encerra o acesso nos outros navegadores.",
-    changeSubmit: "Trocar PIN",
-    changed: "PIN trocado",
-    logoutTitle: "Sair da central",
-    logoutHelp: "O celular continua funcionando. Para editar o Deck, será preciso o PIN.",
-    logout: "Sair",
   },
 
   action: {
@@ -57,10 +24,7 @@ export const strings = {
     hotkeyRecord: "Gravar",
     hotkeyRecording: "Pressione o atalho…",
     hotkeyHelp: "Grave pressionando as teclas ou monte o atalho aqui.",
-    test: "Testar agora",
-    testHelp: "Executa a ação de verdade neste PC.",
-    testOk: (label: string) => `“${label}” funcionou`,
-    testFailed: (label: string) => `“${label}” não funcionou`,
+    tryIt: "Para testar, toque no botão no celular.",
   },
 
   button: {
@@ -85,58 +49,97 @@ export const strings = {
     submit: "Adicionar ao Deck",
   },
 
-  pairing: {
-    open: "Conectar aparelho",
-    title: "Conectar um aparelho",
+  deviceLogin: {
+    open: "Conectar celular",
+    title: "Conectar um celular",
     description: "No celular, abra o Tapdeck, toque em “Escanear QR Code” e aponte para cá.",
     creating: "Gerando o código…",
     expiresIn: (time: string) => `Vale por mais ${time}`,
     expired: "Este código venceu.",
     renew: "Gerar outro",
-    address: (address: string) => `O celular vai se conectar a ${address}`,
-    paired: (name: string) => `${name} conectado`,
+    warning: "Este código entra na sua conta. Não mostre para outras pessoas.",
+    connected: (name: string) => `${name} conectado`,
+  },
+
+  connections: {
+    now: "Agora",
+    neverSeen: "Ainda não se conectou",
+    lastSeen: "ÚLTIMA CONEXÃO",
+    rename: "Renomear",
+    save: "Salvar",
   },
 
   devices: {
-    title: "Seus aparelhos",
-    empty: "Nenhum aparelho conectado ainda",
-    emptyHelp: "Gere um QR Code aqui e escaneie com o aplicativo Tapdeck no celular.",
-    none: "Nenhum aparelho",
+    empty: "Nenhum celular conectado ainda",
+    emptyHelp: "Instale o aplicativo no celular e escaneie o QR Code que aparece aqui.",
+    none: "Nenhum celular",
     phone: "Seu celular",
-    neverSeen: "Ainda não se conectou",
-    now: "Agora",
-    lastSeen: "ÚLTIMA CONEXÃO",
-    pairedAt: "PAREADO EM",
-    rename: "Renomear",
-    renameTitle: "Renomear aparelho",
-    renameHelp: "O nome aparece só aqui na central.",
-    name: "Nome do aparelho",
-    save: "Salvar",
-    renamed: "Aparelho renomeado",
-    revoke: "Remover",
-    revokeTitle: (name: string) => `Remover “${name}”?`,
-    revokeHelp:
-      "Ele para de controlar o PC na hora. Para usar de novo, será preciso escanear outro QR Code.",
-    revoked: (name: string) => `${name} foi removido`,
+    since: "CONECTADO EM",
+    renameTitle: "Renomear celular",
+    renameHelp: "O nome aparece aqui na central e no PC.",
+    name: "Nome do celular",
+    renamed: "Celular renomeado",
+    remove: "Remover",
+    removeTitle: (name: string) => `Remover “${name}”?`,
+    removeHelp:
+      "Ele sai da sua conta e para de controlar os seus PCs. Para usar de novo, será preciso entrar outra vez.",
+    removed: (name: string) => `${name} foi removido`,
+  },
+
+  pcs: {
+    empty: "Nenhum PC vinculado ainda",
+    emptyHelp: "Baixe o Tapdeck no PC e abra. Ele mostra um código para você conferir aqui.",
+    none: "Nenhum PC",
+    pc: "Seu PC",
+    link: "Vincular PC",
+    since: "VINCULADO EM",
+    address: "ENDEREÇO NA REDE",
+    version: "VERSÃO",
+    noAddress: "Sem rede local",
+    renameTitle: "Renomear PC",
+    renameHelp: "O nome aparece aqui na central e no celular.",
+    name: "Nome do PC",
+    renamed: "PC renomeado",
+    remove: "Desvincular",
+    removeTitle: (name: string) => `Desvincular “${name}”?`,
+    removeHelp:
+      "Ele apaga a cópia do seu Deck, e nenhum celular consegue mais controlar este PC. Para voltar, será preciso vincular de novo.",
+    removed: (name: string) => `${name} foi desvinculado`,
   },
 
   save: {
     saved: "Salvo",
     saving: "Salvando…",
-    offline: "Sem conexão com o servidor",
+    offline: "Sem conexão com a nuvem",
   },
 
-  server: {
-    online: "Servidor online",
+  cloud: {
+    connected: "Sincronizado",
     connecting: "Reconectando…",
-    offline: "Servidor desligado",
-    thisPc: "Este PC",
-    noNetwork: "Sem rede local",
+    offline: "Sem conexão",
+  },
+
+  backup: {
+    exportTitle: "Exportar uma cópia do seu Deck",
+    exportHelp: "Baixe páginas, botões personalizados e favoritos em um único arquivo.",
+    export: "Exportar backup",
+    exported: "Backup exportado",
+    exportedHelp: "Suas páginas, botões personalizados e favoritos estão no arquivo JSON.",
+    importTitle: "Importar um backup",
+    importHelp: "Traga o Deck de um arquivo exportado pelo Tapdeck, desta conta ou de outra.",
+    import: "Importar backup",
+    confirmTitle: "Trocar o seu Deck pelo do arquivo?",
+    confirmHelp:
+      "As páginas, os botões personalizados e os favoritos de agora são apagados. Se quiser guardá-los, exporte antes.",
+    choose: "Escolher o arquivo",
+    imported: "Backup importado",
+    importedHelp: (pages: number) => (pages === 1 ? "1 página." : `${pages} páginas.`),
+    invalid: "Este arquivo não é um backup do Tapdeck",
   },
 
   activity: {
     empty: "Nenhum toque ainda. Toque em um botão no celular e ele aparece aqui.",
-    test: "Teste pela central",
+    unknownDevice: "Celular removido",
     failed: "não funcionou",
   },
 };

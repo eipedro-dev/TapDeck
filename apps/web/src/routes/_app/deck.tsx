@@ -1,7 +1,7 @@
 import type { LibraryItem } from "@tapdeck/shared";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMainDevice } from "@/hooks/use-main-device";
+import { useMainConnections } from "@/hooks/use-main-connections";
 import { strings } from "@/i18n/pt-br-screens";
 import { pageSlots } from "@/lib/deck";
 import { Layers3, Plus } from "@/lib/icons";
@@ -15,7 +15,7 @@ import { SaveBadge } from "@/components/tapdeck/save-badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/deck")({
+export const Route = createFileRoute("/_app/deck")({
   head: () => ({
     meta: [
       { title: "Meu Deck — Tapdeck" },
@@ -56,7 +56,7 @@ function DeckBuilder() {
     setSelectedSlot(0);
   }, [activePage.id]);
 
-  const device = useMainDevice();
+  const { device } = useMainConnections();
   const slots = pageSlots(activePage);
   const selectedItem = selectedSlot !== null ? (slots[selectedSlot] ?? null) : null;
   const openPicker = (slot?: number) => {

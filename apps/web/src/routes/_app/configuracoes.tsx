@@ -1,11 +1,10 @@
-import type { ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { AUTH_KEY, useServices } from "@/api/services";
-import { useServerInfo } from "@/api/queries";
+import { useAccount } from "@/api/queries";
+import { ChangePasswordForm } from "@/components/tapdeck/change-password-form";
+import { ExportDeckRow, ImportDeckRow } from "@/components/tapdeck/deck-backup";
+import { InvitesSection } from "@/components/tapdeck/invites-section";
 import { PageHeader } from "@/components/tapdeck/page-header";
-import { ChangePinForm } from "@/components/tapdeck/pin-forms";
+import { SettingsRow, SettingsSection } from "@/components/tapdeck/settings-section";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -15,27 +14,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { strings } from "@/i18n/pt-br-screens";
-import { errorMessage } from "@/lib/error-message";
-import {
-  Download,
-  LockKeyhole,
-  MonitorCog,
-  Server,
-  Settings2,
-  Unplug,
-  type AppIcon,
-} from "@/lib/icons";
-import { cn } from "@/lib/utils";
-import { useDeck } from "@/state/deck-context";
+import { accountStrings } from "@/i18n/pt-br-account";
+import { LockKeyhole, MonitorCog, Settings2, Unplug } from "@/lib/icons";
+import { useSession } from "@/state/use-session";
 
-export const Route = createFileRoute("/configuracoes")({
+export const Route = createFileRoute("/_app/configuracoes")({
   head: () => ({
     meta: [
       { title: "Configurações — Tapdeck" },
       {
         name: "description",
-        content: "Veja os dados do servidor, troque o PIN e exporte o seu Deck.",
+        content: "Cuide da sua conta, dos convites e da cópia do seu Deck.",
       },
       { property: "og:title", content: "Configurações — Tapdeck" },
       {
@@ -49,118 +38,49 @@ export const Route = createFileRoute("/configuracoes")({
   component: SettingsPage,
 });
 
-interface SectionProps {
-  icon: AppIcon;
-  title: string;
-  description: string;
-  highlight?: boolean;
-  children: ReactNode;
-}
-
-function Section({ icon: Icon, title, description, highlight, children }: SectionProps) {
-  return (
-    <section className="surface-panel overflow-hidden">
-      <div className="flex items-center gap-3 border-b border-border p-5">
-        <div
-          className={cn(
-            "grid h-9 w-9 place-items-center rounded-lg",
-            highlight
-              ? "bg-orange-soft text-primary"
-              : "border border-border bg-surface-raised text-muted-foreground",
-          )}
-        >
-          <Icon className="h-4 w-4" />
-        </div>
-        <div>
-          <h3 className="text-sm font-medium">{title}</h3>
-          <p className="mt-1 text-xs text-muted-foreground">{description}</p>
-        </div>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-/** Uma linha com um único botão: exportar, sair. */
-function ActionRow({
-  icon: Icon,
-  title,
-  description,
-  action,
-}: {
-  icon: AppIcon;
-  title: string;
-  description: string;
-  action: ReactNode;
-}) {
-  return (
-    <section className="surface-panel flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-      <div className="flex items-start gap-3">
-        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-border bg-surface-raised text-muted-foreground">
-          <Icon className="h-4 w-4" />
-        </div>
-        <div>
-          <h3 className="text-sm font-medium">{title}</h3>
-          <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground">
-            {description}
-          </p>
-        </div>
-      </div>
-      {action}
-    </section>
-  );
-}
-
 function SettingsPage() {
-  const { data: info } = useServerInfo();
-  const { pages, library, customButtons } = useDeck();
-  const logout = useLogout();
-
-  const exportBackup = () => {
-    const favorites = library.filter((item) => item.favorite).map((item) => item.key);
-    downloadJson("tapdeck-backup.json", { version: 2, pages, customButtons, favorites });
-    toast.success("Backup exportado", {
-      description: "Suas páginas, botões personalizados e favoritos estão no arquivo JSON.",
-    });
-  };
+  const { data: account } = useAccount();
+  const { leave } = useSession();
 
   return (
     <div className="mx-auto max-w-[1050px] animate-slide-up">
       <PageHeader
         title="Do seu jeito, sem complicação"
-        description="Veja a conexão e cuide do acesso à central do Tapdeck neste computador."
+        description="Cuide da sua conta e da cópia do seu Deck."
       />
       <div className="space-y-5">
-        <Section
-          icon={Server}
-          title="Servidor e conexão"
-          description="Identificação e comunicação na rede local."
+        <SettingsSection
+          icon={Settings2}
+          title="Sua conta"
+          description="É com ela que você entra na web e no celular."
           highlight
         >
-          <dl className="grid gap-5 p-5 sm:grid-cols-4">
-            {[
-              ["Nome do PC", info?.serverName],
-              ["Endereço na rede", info && (info.host ?? strings.server.noNetwork)],
-              ["Porta", info?.port],
-              ["Versão", info?.version],
-            ].map(([label, value]) => (
-              <div key={label} className="min-w-0">
-                <dt className="text-xs text-muted-foreground">{label}</dt>
-                <dd className="mt-2 truncate font-mono text-xs">{value}</dd>
-              </div>
-            ))}
+          <dl className="grid gap-5 p-5 sm:grid-cols-3">
+            {account &&
+              [
+                [accountStrings.name, account.name],
+                [accountStrings.email, account.email],
+                ["Tipo", accountStrings.roles[account.role]],
+              ].map(([label, value]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="mt-2 truncate text-xs">{value}</dd>
+                </div>
+              ))}
           </dl>
-        </Section>
+        </SettingsSection>
 
-        <Section
+        {account?.role === "admin" && <InvitesSection />}
+
+        <SettingsSection
           icon={LockKeyhole}
-          title={strings.auth.changeTitle}
-          description={strings.auth.changeHelp}
+          title={accountStrings.change.title}
+          description={accountStrings.change.help}
         >
-          <ChangePinForm />
-        </Section>
+          <ChangePasswordForm />
+        </SettingsSection>
 
-        <Section
+        <SettingsSection
           icon={MonitorCog}
           title="Aparência e idioma"
           description="A experiência visual da central de controle."
@@ -192,67 +112,25 @@ function SettingsPage() {
               </Select>
             </div>
           </div>
-        </Section>
+        </SettingsSection>
 
-        <ActionRow
-          icon={Download}
-          title="Exportar uma cópia do seu Deck"
-          description="Baixe páginas, botões personalizados e favoritos em um único arquivo."
-          action={
-            <Button
-              variant="outline"
-              onClick={exportBackup}
-              className="shrink-0 border-input bg-transparent"
-            >
-              <Download /> Exportar backup
-            </Button>
-          }
-        />
-        <ActionRow
+        <ExportDeckRow />
+        <ImportDeckRow />
+        <SettingsRow
           icon={Unplug}
-          title={strings.auth.logoutTitle}
-          description={strings.auth.logoutHelp}
+          title={accountStrings.logout.title}
+          description={accountStrings.logout.help}
           action={
             <Button
               variant="outline"
-              onClick={() => void logout()}
+              onClick={() => void leave()}
               className="shrink-0 border-input bg-transparent"
             >
-              {strings.auth.logout}
+              {accountStrings.logout.submit}
             </Button>
           }
         />
-        <p className="flex items-center justify-center gap-2 pb-4 text-center font-mono text-[9px] text-muted-foreground/60">
-          <Settings2 className="h-3 w-3" /> TAPDECK {info?.version} · CONFIGURAÇÕES LOCAIS
-        </p>
       </div>
     </div>
   );
-}
-
-function useLogout() {
-  const { api } = useServices();
-  const queryClient = useQueryClient();
-  return async () => {
-    try {
-      await api.logout();
-    } catch (error) {
-      toast.error(errorMessage(error));
-      return;
-    }
-    // Fecha a central primeiro; só então apaga o que ela tinha carregado.
-    await queryClient.invalidateQueries({ queryKey: AUTH_KEY });
-    queryClient.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== AUTH_KEY[0] });
-  };
-}
-
-function downloadJson(name: string, content: object) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(content, null, 2)], { type: "application/json" }),
-  );
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = name;
-  anchor.click();
-  URL.revokeObjectURL(url);
 }

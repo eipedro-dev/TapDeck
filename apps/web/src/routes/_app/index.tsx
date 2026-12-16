@@ -7,27 +7,25 @@ import {
   Grid3X3,
   Layers3,
   Plus,
-  Server,
+  MonitorCog,
   Smartphone,
   Sparkles,
   type AppIcon,
 } from "@/lib/icons";
 import type { Device } from "@tapdeck/shared";
-import { useServerInfo } from "@/api/queries";
 import { ActivityCard } from "@/components/tapdeck/activity-card";
 import { PageGrid } from "@/components/tapdeck/page-grid";
 import { PageHeader } from "@/components/tapdeck/page-header";
 import { StatusIndicator, type ConnectionStatus } from "@/components/tapdeck/status-indicator";
-import { useMainDevice } from "@/hooks/use-main-device";
+import { useMainConnections } from "@/hooks/use-main-connections";
 import { useNow } from "@/hooks/use-now";
 import { strings } from "@/i18n/pt-br-screens";
 import { DECK_SLOTS } from "@/lib/deck";
 import { timeAgo } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useDeck } from "@/state/deck-context";
-import { useServerStatus } from "@/state/server-status";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_app/")({
   head: () => ({
     meta: [
       { title: "Visão geral — Tapdeck" },
@@ -59,28 +57,13 @@ interface Stat {
 /** Os quatro números do topo. */
 function useStats(): Stat[] {
   const { pages, customButtons } = useDeck();
-  const { data: serverInfo } = useServerInfo();
-  const serverStatus = useServerStatus();
-  const device = useMainDevice();
+  const { pc, device } = useMainConnections();
   useNow(30_000);
   const buttonCount = pages.reduce((total, page) => total + page.buttons.length, 0);
-  const online = serverStatus === "connected";
 
   return [
-    {
-      label: "Servidor do PC",
-      value: online ? "Online" : "Reconectando",
-      detail: serverInfo ? `Porta ${serverInfo.port}` : "",
-      icon: Server,
-      status: online ? "connected" : "connecting",
-    },
-    {
-      label: device?.name ?? strings.devices.phone,
-      value: device?.online ? "Conectado" : "Desconectado",
-      detail: device ? lastSeenDetail(device) : strings.devices.none,
-      icon: Smartphone,
-      status: device?.online ? "connected" : "disconnected",
-    },
+    connectionStat(MonitorCog, pc, strings.pcs.pc, strings.pcs.none),
+    connectionStat(Smartphone, device, strings.devices.phone, strings.devices.none),
     {
       label: "Botões no Deck",
       value: String(buttonCount),
@@ -96,24 +79,39 @@ function useStats(): Stat[] {
   ];
 }
 
-function lastSeenDetail({ online, lastSeenAt }: Device): string {
+type Connection = Pick<Device, "name" | "online" | "lastSeenAt">;
+
+const connectionStat = (
+  icon: AppIcon,
+  connection: Connection | undefined,
+  label: string,
+  none: string,
+): Stat => ({
+  label: connection?.name ?? label,
+  value: connection?.online ? "Conectado" : "Desconectado",
+  detail: connection ? lastSeenDetail(connection) : none,
+  icon,
+  status: connection?.online ? "connected" : "disconnected",
+});
+
+function lastSeenDetail({ online, lastSeenAt }: Connection): string {
   if (online) return "Sincronizado agora";
-  return lastSeenAt === null ? strings.devices.neverSeen : `Visto ${timeAgo(lastSeenAt)}`;
+  return lastSeenAt === null ? strings.connections.neverSeen : `Visto ${timeAgo(lastSeenAt)}`;
 }
 
 function OverviewPage() {
   const { activePage, library, customButtons } = useDeck();
   const stats = useStats();
-  const connected = useMainDevice()?.online;
+  const { pc, device } = useMainConnections();
 
   return (
     <div className="mx-auto max-w-[1500px] animate-slide-up">
       <PageHeader
         title="Tudo pronto para o seu próximo toque."
         description={
-          connected
-            ? "Seu Deck está conectado, sincronizado e do jeito que você deixou."
-            : "Seu Deck está do jeito que você deixou. Conecte o celular para começar a usar."
+          pc && device
+            ? "Seu Deck está sincronizado e do jeito que você deixou."
+            : `Seu Deck está pronto. ${pc ? "Conecte o celular" : "Vincule o seu PC"} para começar a usar.`
         }
         actions={
           <Link
@@ -175,7 +173,7 @@ function OverviewPage() {
             <PageGrid page={activePage} className="aspect-[16/7] gap-2" />
           </Link>
           <div className="relative mt-4 flex items-center gap-2 text-[11px] text-muted-foreground">
-            <Check className="h-3.5 w-3.5 text-success" /> Alterações salvas neste PC
+            <Check className="h-3.5 w-3.5 text-success" /> Alterações salvas na sua conta
           </div>
         </section>
 

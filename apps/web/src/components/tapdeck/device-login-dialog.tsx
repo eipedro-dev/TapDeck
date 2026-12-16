@@ -1,4 +1,4 @@
-import { PAIRING_TTL_MS, type Device } from "@tapdeck/shared";
+import { DEVICE_LOGIN_TTL_MS, type Device } from "@tapdeck/shared";
 import { useQuery } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useRef } from "react";
@@ -17,15 +17,16 @@ import { strings } from "@/i18n/pt-br-screens";
 import { errorMessage } from "@/lib/error-message";
 import { formatCountdown } from "@/lib/time";
 
-const texts = strings.pairing;
+const texts = strings.deviceLogin;
 
-interface PairingDialogProps {
+interface DeviceLoginDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   devices: readonly Device[];
 }
 
-export function PairingDialog({ open, onOpenChange, devices }: PairingDialogProps) {
+/** O QR que entra nesta conta pelo celular, sem digitar a senha nele. */
+export function DeviceLoginDialog({ open, onOpenChange, devices }: DeviceLoginDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="border-border bg-popover">
@@ -33,28 +34,34 @@ export function PairingDialog({ open, onOpenChange, devices }: PairingDialogProp
           <DialogTitle>{texts.title}</DialogTitle>
           <DialogDescription>{texts.description}</DialogDescription>
         </DialogHeader>
-        <PairingCode devices={devices} onPaired={() => onOpenChange(false)} />
+        <LoginCode devices={devices} onConnected={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
   );
 }
 
-function PairingCode({ devices, onPaired }: { devices: readonly Device[]; onPaired: () => void }) {
+function LoginCode({
+  devices,
+  onConnected,
+}: {
+  devices: readonly Device[];
+  onConnected: () => void;
+}) {
   const { api } = useServices();
   const { data, error, dataUpdatedAt, isFetching, refetch } = useQuery({
-    queryKey: ["pairing"],
-    queryFn: () => api.createPairing(),
+    queryKey: ["device-login"],
+    queryFn: () => api.createDeviceLogin(),
     // Cada código vale uma vez: nunca reaproveita o da última abertura.
     gcTime: 0,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
-  useCloseWhenPaired(devices, onPaired);
+  useCloseWhenConnected(devices, onConnected);
 
   // Conta a partir da chegada: o relógio do servidor pode não bater com o deste navegador.
   const now = useNow(1_000);
   const secondsLeft = Math.ceil(
-    Math.min(PAIRING_TTL_MS, dataUpdatedAt + PAIRING_TTL_MS - now) / 1_000,
+    Math.min(DEVICE_LOGIN_TTL_MS, dataUpdatedAt + DEVICE_LOGIN_TTL_MS - now) / 1_000,
   );
 
   if (error && !isFetching) {
@@ -76,7 +83,7 @@ function PairingCode({ devices, onPaired }: { devices: readonly Device[]; onPair
       <p className="font-mono text-xs text-foreground">
         {texts.expiresIn(formatCountdown(secondsLeft))}
       </p>
-      <p className="text-xs text-muted-foreground">{texts.address(`${data.host}:${data.port}`)}</p>
+      <p className="text-xs text-muted-foreground">{texts.warning}</p>
     </div>
   );
 }
@@ -93,13 +100,13 @@ function Expired({ message, onRenew }: { message: string; onRenew: () => void })
 }
 
 /** Um aparelho que não estava na lista quando o código abriu: foi ele que escaneou. */
-function useCloseWhenPaired(devices: readonly Device[], onPaired: () => void) {
+function useCloseWhenConnected(devices: readonly Device[], onConnected: () => void) {
   const known = useRef(new Set(devices.map((device) => device.id)));
   useEffect(() => {
     const added = devices.find((device) => !known.current.has(device.id));
     if (!added) return;
     known.current.add(added.id);
-    toast.success(texts.paired(added.name));
-    onPaired();
-  }, [devices, onPaired]);
+    toast.success(texts.connected(added.name));
+    onConnected();
+  }, [devices, onConnected]);
 }

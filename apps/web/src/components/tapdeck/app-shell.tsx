@@ -3,6 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   ChevronLeft,
   ChevronRight,
+  Download,
   Grid3X3,
   Layers3,
   LayoutDashboard,
@@ -14,14 +15,15 @@ import {
   Smartphone,
   Wifi,
   X,
+  type AppIcon,
 } from "@/lib/icons";
-import { useServerInfo } from "@/api/queries";
 import type { RealtimeStatus } from "@/api/realtime";
-import { useMainDevice } from "@/hooks/use-main-device";
+import { useMainConnections } from "@/hooks/use-main-connections";
 import { strings } from "@/i18n/pt-br-screens";
 import { cn } from "@/lib/utils";
+import { useCloudStatus } from "@/state/cloud-status";
 import { useDeck } from "@/state/deck-context";
-import { useServerStatus } from "@/state/server-status";
+import { AccountBadge } from "./account-badge";
 import { TapdeckLogo } from "./logo";
 import { StatusIndicator, type ConnectionStatus } from "./status-indicator";
 
@@ -32,6 +34,7 @@ const NAV_ITEMS = [
   { title: "Meus botões personalizados", url: "/personalizados", icon: Shapes },
   { title: "Gerenciamento de páginas", url: "/paginas", icon: Layers3 },
   { title: "Dispositivos", url: "/dispositivos", icon: Smartphone },
+  { title: "Baixar o app", url: "/baixar", icon: Download },
   { title: "Configurações", url: "/configuracoes", icon: Settings2 },
 ] as const;
 
@@ -41,22 +44,44 @@ const TITLES: Record<string, { title: string; eyebrow: string }> = {
   "/biblioteca": { title: "Biblioteca de botões", eyebrow: "AÇÕES PRONTAS" },
   "/personalizados": { title: "Botões personalizados", eyebrow: "SUAS AÇÕES" },
   "/paginas": { title: "Gerenciamento de páginas", eyebrow: "ORGANIZAÇÃO DO DECK" },
-  "/dispositivos": { title: "Dispositivos", eyebrow: "CONEXÃO LOCAL" },
+  "/dispositivos": { title: "Dispositivos", eyebrow: "PCS E CELULARES" },
   "/configuracoes": { title: "Configurações", eyebrow: "PREFERÊNCIAS" },
 };
 
-const SERVER_STATUS: Record<RealtimeStatus, { status: ConnectionStatus; label: string }> = {
-  connected: { status: "connected", label: strings.server.online },
-  connecting: { status: "connecting", label: strings.server.connecting },
-  offline: { status: "error", label: strings.server.offline },
+const CLOUD_STATUS: Record<RealtimeStatus, ConnectionStatus> = {
+  connected: "connected",
+  connecting: "connecting",
+  offline: "error",
 };
 
-/** O servidor do PC e o celular, como aparecem no menu e no topo. */
+/** A nuvem, o PC e o celular, como aparecem no menu e no topo. */
 function useConnections() {
-  const server = SERVER_STATUS[useServerStatus()];
-  const device = useMainDevice();
-  const deviceStatus: ConnectionStatus = device?.online ? "connected" : "disconnected";
-  return { server, deviceName: device?.name ?? strings.devices.none, deviceStatus };
+  const cloud = useCloudStatus();
+  const { pc, device } = useMainConnections();
+  const statusOf = (connection?: { online: boolean }): ConnectionStatus =>
+    connection?.online ? "connected" : "disconnected";
+  return {
+    cloud: { status: CLOUD_STATUS[cloud], label: strings.cloud[cloud] },
+    pc: { status: statusOf(pc), label: pc?.name ?? strings.pcs.none },
+    device: { status: statusOf(device), label: device?.name ?? strings.devices.none },
+  };
+}
+
+function SidebarConnection({
+  icon: Icon,
+  status,
+  label,
+}: {
+  icon: AppIcon;
+  status: ConnectionStatus;
+  label: string;
+}) {
+  return (
+    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+      <Icon className={cn("h-3.5 w-3.5 shrink-0", status === "connected" && "text-success")} />
+      <span className="truncate">{label}</span>
+    </div>
+  );
 }
 
 function SidebarContent({
@@ -67,8 +92,7 @@ function SidebarContent({
   onNavigate?: () => void;
 }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const { server, deviceName, deviceStatus } = useConnections();
-  const { data: serverInfo } = useServerInfo();
+  const { cloud, pc, device } = useConnections();
   return (
     <div className="flex h-full flex-col">
       <div
@@ -116,33 +140,33 @@ function SidebarContent({
         {!collapsed ? (
           <div className="rounded-xl border border-sidebar-border bg-background/50 p-3">
             <div className="flex items-center justify-between">
-              <StatusIndicator {...server} />
+              <StatusIndicator {...cloud} />
               <Wifi
                 className={cn(
                   "h-3.5 w-3.5 text-muted-foreground",
-                  server.status === "connected" && "text-success",
+                  cloud.status === "connected" && "text-success",
                 )}
               />
             </div>
-            <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-              <Smartphone className="h-3.5 w-3.5" />
-              <span className="truncate">{deviceName}</span>
-            </div>
-            <div className="tech-label mt-3 flex justify-between text-[7px] text-muted-foreground/60">
-              <span>TAPDECK</span>
-              <span>{serverInfo && `V ${serverInfo.version}`}</span>
-            </div>
+            <SidebarConnection icon={MonitorCog} {...pc} />
+            <SidebarConnection icon={Smartphone} {...device} />
           </div>
         ) : (
           <div
             className="flex flex-col items-center gap-3"
-            title={`${server.label} · ${deviceName}`}
+            title={[cloud, pc, device].map(({ label }) => label).join(" · ")}
           >
-            <StatusIndicator status={server.status} showLabel={false} />
+            <StatusIndicator status={cloud.status} showLabel={false} />
+            <MonitorCog
+              className={cn(
+                "h-4 w-4 text-muted-foreground",
+                pc.status === "connected" && "text-success",
+              )}
+            />
             <Smartphone
               className={cn(
                 "h-4 w-4 text-muted-foreground",
-                deviceStatus === "connected" && "text-success",
+                device.status === "connected" && "text-success",
               )}
             />
           </div>
@@ -157,7 +181,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const current = TITLES[pathname] ?? TITLES["/"]!;
-  const { server, deviceName, deviceStatus } = useConnections();
+  const { pc, device } = useConnections();
   const { library, customButtons } = useDeck();
   const eyebrow =
     pathname === "/biblioteca"
@@ -227,11 +251,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="hidden items-center gap-4 border-r border-border pr-4 lg:flex">
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
                 <MonitorCog className="h-4 w-4" />
-                <StatusIndicator status={server.status} label="Windows" />
+                <StatusIndicator {...pc} />
               </span>
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Smartphone className="h-4 w-4" />
-                <StatusIndicator status={deviceStatus} label={deviceName} />
+                <StatusIndicator {...device} />
               </span>
             </div>
             <Link
@@ -241,15 +265,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Settings2 className="h-[18px] w-[18px]" />
             </Link>
-            <div className="flex items-center gap-2.5 border-l border-border pl-3 sm:pl-4">
-              <div className="grid h-8 w-8 place-items-center rounded-full border border-primary/30 bg-orange-soft text-[11px] font-semibold text-primary">
-                PH
-              </div>
-              <div className="hidden leading-tight xl:block">
-                <p className="text-xs font-medium">Pedro Henrique</p>
-                <p className="mt-0.5 text-[10px] text-muted-foreground">Administrador</p>
-              </div>
-            </div>
+            <AccountBadge />
           </div>
         </header>
         <main className="min-w-0 p-4 sm:p-6 lg:p-8">{children}</main>

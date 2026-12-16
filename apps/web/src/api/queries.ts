@@ -1,20 +1,34 @@
 import { useQuery } from "@tanstack/react-query";
-import { AUTH_KEY, useServices } from "./services";
+import type { Account } from "@tapdeck/shared";
+import { isUnauthorized } from "./api-error";
+import { ACCOUNT_KEY, useServices } from "./services";
 
 export const KEYS = {
-  auth: AUTH_KEY,
+  account: ACCOUNT_KEY,
   layout: ["layout"],
   library: ["library"],
   devices: ["devices"],
+  pcs: ["pcs"],
   activity: ["activity"],
-  serverInfo: ["server-info"],
+  invites: ["invites"],
 };
 
 const ACTIVITY_LIMIT = 8;
 
-export function useAuthState() {
+/** A conta aberta neste navegador; `null` se ninguém entrou. */
+export function useAccount() {
   const { api } = useServices();
-  return useQuery({ queryKey: KEYS.auth, queryFn: () => api.getState() });
+  return useQuery({
+    queryKey: KEYS.account,
+    queryFn: async (): Promise<Account | null> => {
+      try {
+        return await api.getAccount();
+      } catch (error) {
+        if (isUnauthorized(error)) return null;
+        throw error;
+      }
+    },
+  });
 }
 
 export function useLayout() {
@@ -32,6 +46,11 @@ export function useDevices() {
   return useQuery({ queryKey: KEYS.devices, queryFn: () => api.listDevices() });
 }
 
+export function usePcs() {
+  const { api } = useServices();
+  return useQuery({ queryKey: KEYS.pcs, queryFn: () => api.listPcs() });
+}
+
 /** Os toques mais recentes. */
 export function useActivity() {
   const { api } = useServices();
@@ -41,7 +60,7 @@ export function useActivity() {
   });
 }
 
-export function useServerInfo() {
+export function useInvites() {
   const { api } = useServices();
-  return useQuery({ queryKey: KEYS.serverInfo, queryFn: () => api.getServerInfo() });
+  return useQuery({ queryKey: KEYS.invites, queryFn: () => api.listInvites() });
 }

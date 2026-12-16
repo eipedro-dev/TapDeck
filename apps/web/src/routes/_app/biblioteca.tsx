@@ -10,7 +10,7 @@ import { CATEGORIES, matchesSearch } from "@/lib/deck";
 import { useDeck } from "@/state/deck-context";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/biblioteca")({
+export const Route = createFileRoute("/_app/biblioteca")({
   head: () => ({
     meta: [
       { title: "Biblioteca de botões — Tapdeck" },

@@ -1,7 +1,7 @@
 import { LIBRARY } from "@tapdeck/shared";
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { activity, createFakeServer, device } from "./fake-api";
+import { activity, createFakeServer, device, pc } from "./fake-api";
 import { renderApp } from "./render-app";
 
 async function renderDashboard(server = createFakeServer()) {
@@ -53,20 +53,28 @@ describe("Dashboard layout", () => {
     expect(grid.className).not.toMatch(/(^|\s)grid-cols-/);
   });
 
-  it("shows what the server reports instead of fixed text", async () => {
-    await renderDashboard(createFakeServer({ devices: [device({ name: "Celular da sala" })] }));
+  it("shows the account, the PC and the phone instead of fixed text", async () => {
+    await renderDashboard(
+      createFakeServer({ pcs: [pc()], devices: [device({ name: "Celular da sala" })] }),
+    );
     expect(
       screen.getByText(`${LIBRARY.length} ações prontas para usar e adaptar.`),
     ).toBeInTheDocument();
-    expect(await screen.findByText("Porta 3737")).toBeInTheDocument();
-    expect(await screen.findByText("V 0.1.0")).toBeInTheDocument();
+    expect(await screen.findAllByText("PC-DA-SALA")).not.toHaveLength(0);
     expect(await screen.findAllByText("Celular da sala")).not.toHaveLength(0);
+    expect(screen.getByText("Ana Clara Souza")).toBeInTheDocument();
+    expect(screen.getByText("AS")).toBeInTheDocument();
+    expect(screen.getByText("Administrador")).toBeInTheDocument();
   });
 
-  it("invites to connect a phone while there is none", async () => {
-    await renderDashboard();
-    expect(screen.getByText(/Conecte o celular para começar a usar/)).toBeInTheDocument();
-    expect(screen.getByText("Desconectado")).toBeInTheDocument();
+  it("says what is missing: first the PC, then the phone", async () => {
+    const server = createFakeServer();
+    await renderDashboard(server);
+    expect(screen.getByText(/Vincule o seu PC para começar a usar/)).toBeInTheDocument();
+
+    server.state.pcs = [pc()];
+    act(() => server.emit((listener) => listener.onConnectionsChanged()));
+    expect(await screen.findByText(/Conecte o celular para começar a usar/)).toBeInTheDocument();
   });
 
   it("lists the latest presses with the device, the result and how long ago", async () => {
@@ -75,7 +83,7 @@ describe("Dashboard layout", () => {
         activity: [
           activity(),
           activity({ id: 2, buttonLabel: "Steam", ok: false, errorCode: "ACTION_FAILED" }),
-          activity({ id: 3, buttonLabel: "Mudo", deviceName: null, deviceId: null }),
+          activity({ id: 3, buttonLabel: "Mudo", deviceName: null }),
         ],
       }),
     );
@@ -83,7 +91,7 @@ describe("Dashboard layout", () => {
     expect(await card.findByText("Chrome")).toBeInTheDocument();
     expect(card.getByText("Galaxy A10")).toBeInTheDocument();
     expect(card.getByText("Galaxy A10 · não funcionou")).toBeInTheDocument();
-    expect(card.getByText("Teste pela central")).toBeInTheDocument();
+    expect(card.getByText("Celular removido")).toBeInTheDocument();
     expect(card.getAllByText("há 5 minutos")).toHaveLength(3);
   });
 

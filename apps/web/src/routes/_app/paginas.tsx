@@ -10,7 +10,7 @@ import { PageNameDialog } from "@/components/tapdeck/page-name-dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/paginas")({
+export const Route = createFileRoute("/_app/paginas")({
   head: () => ({
     meta: [
       { title: "Gerenciamento de páginas — Tapdeck" },
