@@ -1,0 +1,25 @@
+TAPDECK NO PC
+
+1. Abra "Tapdeck" nesta pasta. Se o Windows disser que não conhece o programa, clique em
+   "Mais informações" e em "Executar assim mesmo".
+2. Se o Firewall perguntar, permita em redes privadas.
+3. O navegador abre com um código. Confira se é o mesmo da janela e aceite.
+4. Deixe a janela aberta enquanto usa o celular. Para parar, feche a janela.
+
+
+O CELULAR NÃO ENCONTRA ESTE PC?
+
+- Os dois precisam estar no mesmo Wi-Fi. Redes de visitantes costumam separar os aparelhos.
+- Abra "Liberar no firewall" e aceite o pedido do Windows. Se a sua rede estiver como Pública,
+  a janela mostra como mudar para Privada. Faça isso só na rede da sua casa.
+
+
+ATUALIZAR
+
+Feche o Tapdeck, baixe a versão nova em {{NUVEM}}/baixar e troque esta pasta pela nova. A sua
+conta continua vinculada.
+
+
+REMOVER
+
+Desvincule este PC em Dispositivos, na web. Depois, apague esta pasta e a pasta %APPDATA%\Tapdeck.

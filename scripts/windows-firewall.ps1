@@ -41,7 +41,9 @@ Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public' | ForEach-O
 }
 
 # No Windows, bloquear ganha de liberar. Cancelar o aviso do firewall cria um bloqueio para o Node.
-$node = (Get-Command node -ErrorAction SilentlyContinue).Source
+# No pacote baixado, o Node vem ao lado deste script.
+$node = Join-Path $PSScriptRoot 'node.exe'
+if (-not (Test-Path $node)) { $node = (Get-Command node -ErrorAction SilentlyContinue).Source }
 if ($node) {
   $blocked = Get-NetFirewallApplicationFilter -Program $node -ErrorAction SilentlyContinue |
     Get-NetFirewallRule |
