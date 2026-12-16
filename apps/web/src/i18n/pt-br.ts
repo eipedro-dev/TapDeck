@@ -110,7 +110,6 @@ export const ERROR_MESSAGES: Record<ErrorCode | "UNREACHABLE", string> = {
   CONFLICT: "Não coube ou outra mudança chegou antes. A tela foi atualizada.",
   PAIRING_INVALID: "Código inválido. Gere outro.",
   PAIRING_EXPIRED: "O código venceu. Gere outro.",
-  DEVICE_REVOKED: "Este celular foi removido.",
   SIGNUP_REFUSED: "O cadastro não foi aceito.",
   RESET_LINK_INVALID: "Este link já foi usado ou venceu.",
   ACTION_FAILED: "O Windows não conseguiu executar a ação.",
