@@ -23,7 +23,6 @@ import {
 } from './layout';
 import type { CreateLibraryItemInput, LibraryItem, UpdateLibraryItemInput } from './library';
 import type { Pc, PendingPcLink } from './pc-link';
-import { HandshakeAuth, PairingPayload, type ButtonPressResult } from './protocol';
 
 // ---------- DTOs de entrada ----------
 
@@ -71,22 +70,7 @@ export const ActivityQuery = z.object({
 });
 export type ActivityQuery = z.input<typeof ActivityQuery>;
 
-/** Troca o código do QR por um token. É a única rota aberta a um aparelho não pareado. */
-export const PairingClaimInput = z.object({
-  code: PairingPayload.shape.code,
-  deviceName: z.string().trim().min(1).max(64),
-});
-export type PairingClaimInput = z.infer<typeof PairingClaimInput>;
-
 // ---------- DTOs de saída ----------
-
-export const PairingClaimResult = z.object({
-  deviceId: Id,
-  /** Entregue uma única vez: o servidor guarda só o hash. */
-  token: HandshakeAuth.shape.token,
-  serverName: z.string().min(1).max(64),
-});
-export type PairingClaimResult = z.infer<typeof PairingClaimResult>;
 
 export const DeviceSchema = z.object({
   id: Id,
@@ -118,7 +102,7 @@ export interface ActivityPage {
   nextCursor: number | null;
 }
 
-// ---------- Contratos que web/mobile consomem ----------
+// ---------- Contratos que a web e o celular usam ----------
 
 export type Unsubscribe = () => void;
 
@@ -168,16 +152,4 @@ export interface TapdeckApi {
   listInvites(): Promise<Invite[]>;
   createInvite(): Promise<CreatedInvite>;
   cancelInvite(id: string): Promise<void>;
-}
-
-export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline';
-
-export interface TapdeckRealtime {
-  getStatus(): ConnectionStatus;
-  onStatus(listener: (status: ConnectionStatus) => void): Unsubscribe;
-  onLayoutChanged(listener: (revision: number) => void): Unsubscribe;
-  connect(): void;
-  disconnect(): void;
-  /** Toque no botão (device). Resolve com o ack do servidor. */
-  press(buttonId: string): Promise<ButtonPressResult>;
 }

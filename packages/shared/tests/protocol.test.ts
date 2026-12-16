@@ -4,36 +4,8 @@ import {
   ButtonPressPayload,
   HandshakeAuth,
   PROTOCOL_VERSION,
-  buildPairingUrl,
   isProtocolCompatible,
-  parsePairingUrl,
 } from '../src';
-
-const CODE = 'a'.repeat(22);
-
-describe('pairing URL', () => {
-  it('round-trips build → parse', () => {
-    const url = buildPairingUrl({ host: '192.168.0.10', port: 3737, code: CODE });
-    expect(url).toBe(
-      `tapdeck://pair?host=192.168.0.10&port=3737&code=${CODE}&v=${PROTOCOL_VERSION}`,
-    );
-    expect(parsePairingUrl(url)).toEqual({
-      host: '192.168.0.10',
-      port: 3737,
-      code: CODE,
-      version: PROTOCOL_VERSION,
-    });
-  });
-
-  it('returns null for invalid input', () => {
-    expect(parsePairingUrl('https://evil.example/pair?host=a&port=1&code=x&v=1')).toBeNull();
-    expect(parsePairingUrl('tapdeck://pair?host=192.168.0.10')).toBeNull();
-    expect(parsePairingUrl(`tapdeck://pair?host=h&port=99999&code=${CODE}&v=1`)).toBeNull();
-    expect(parsePairingUrl(`tapdeck://pair?host=h&port=80&code=short&v=1`)).toBeNull();
-    expect(parsePairingUrl(`tapdeck://pair?host=%E0%A4%A&port=80&code=${CODE}&v=1`)).toBeNull();
-    expect(parsePairingUrl('')).toBeNull();
-  });
-});
 
 describe('protocol payloads', () => {
   it('validates the handshake', () => {

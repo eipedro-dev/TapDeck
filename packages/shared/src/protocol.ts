@@ -34,7 +34,6 @@ export const EVENTS = {
   pcDevices: 'pc:devices',
 } as const;
 
-export const PAIRING_TTL_MS = 120_000;
 export const REQUEST_ID_TTL_MS = 10_000;
 export const BUTTON_COOLDOWN_MS = 150;
 
@@ -85,49 +84,4 @@ export type ServerHello = z.infer<typeof ServerHello>;
 
 export function isProtocolCompatible(clientVersion: number): boolean {
   return clientVersion === PROTOCOL_VERSION;
-}
-
-// ---------- QR de pareamento: tapdeck://pair?host=...&port=...&code=...&v=1 ----------
-
-export const PairingPayload = z.object({
-  host: z.string().min(1).max(255),
-  port: z.number().int().min(1).max(65535),
-  code: z.string().min(16).max(128),
-  version: z.number().int().min(1),
-});
-export type PairingPayload = z.infer<typeof PairingPayload>;
-
-const PAIRING_PREFIX = 'tapdeck://pair?';
-
-export function buildPairingUrl(payload: Omit<PairingPayload, 'version'> & { version?: number }) {
-  const { host, port, code, version = PROTOCOL_VERSION } = payload;
-  const query = [
-    `host=${encodeURIComponent(host)}`,
-    `port=${port}`,
-    `code=${encodeURIComponent(code)}`,
-    `v=${version}`,
-  ].join('&');
-  return `${PAIRING_PREFIX}${query}`;
-}
-
-/** Parser manual (sem `new URL`: o Hermes tem suporte parcial). Retorna `null` se inválido. */
-export function parsePairingUrl(input: string): PairingPayload | null {
-  if (!input.startsWith(PAIRING_PREFIX)) return null;
-  const params: Record<string, string> = {};
-  for (const pair of input.slice(PAIRING_PREFIX.length).split('&')) {
-    const [rawKey, rawValue = ''] = pair.split('=');
-    if (!rawKey) continue;
-    try {
-      params[decodeURIComponent(rawKey)] = decodeURIComponent(rawValue);
-    } catch {
-      return null;
-    }
-  }
-  const parsed = PairingPayload.safeParse({
-    host: params.host,
-    port: Number(params.port),
-    code: params.code,
-    version: Number(params.v),
-  });
-  return parsed.success ? parsed.data : null;
 }
