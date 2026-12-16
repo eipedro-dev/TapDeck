@@ -13,17 +13,18 @@ const app = (value: string, kind: AppTarget['kind'] = 'path'): Action => ({
 
 type ItemWithoutCategory = Omit<LibraryItem, 'category'>;
 
-/** Botão com logotipo: fundo escuro, sem gradiente. */
+/** Botão com logotipo: fundo escuro, sem gradiente. A chave só muda se a marca se repetir. */
 const logo = (
-  key: BrandIconKey,
+  brand: BrandIconKey,
   name: string,
   description: string,
   action: Action,
+  key: string = brand,
 ): ItemWithoutCategory => ({
   key,
   name,
   description,
-  icon: { kind: 'builtin', key },
+  icon: { kind: 'builtin', key: brand },
   color: LOGO_BUTTON_COLOR,
   action,
   template: null,
@@ -64,6 +65,26 @@ const template = (
   template: kind,
 });
 
+/**
+ * Comando do OBS ou do Discord. F13 a F24 não existem nos teclados comuns, então nunca disparam
+ * sem querer, mas a pessoa precisa ligar a tecla à função dentro do programa.
+ */
+const linked = (
+  program: 'OBS' | 'Discord',
+  key: string,
+  name: string,
+  task: string,
+  icon: GlyphIconKey,
+  ...keys: KeyName[]
+): ItemWithoutCategory =>
+  glyph(
+    key,
+    `${program}: ${name}`,
+    `${task}. Atalho no ${program}: ${keys.join('+')}`,
+    icon,
+    hotkey(...keys),
+  );
+
 const inCategory = (category: LibraryCategory, items: ItemWithoutCategory[]): LibraryItem[] =>
   items.map((item) => ({ ...item, category }));
 
@@ -102,6 +123,7 @@ const APPS = inCategory('apps', [
     'calculator',
     app('Microsoft.WindowsCalculator_8wekyb3d8bbwe!App', 'uwp'),
   ),
+  glyph('canva', 'Canva', 'Abre suas miniaturas e artes', 'globe', site('https://www.canva.com')),
   template('open_app', 'Abrir app', 'Abre um aplicativo à sua escolha', 'app-window', 'app'),
 ]);
 
@@ -225,6 +247,77 @@ const GAMES = inCategory('games', [
     'Guarda os últimos momentos do jogo (app da NVIDIA)',
     'scissors',
     hotkey('Alt', 'F10'),
+  ),
+  linked('OBS', 'obs_scene_1', 'cena 1', 'Troca para a cena 1', 'scene', 'F13'),
+  linked('OBS', 'obs_scene_2', 'cena 2', 'Troca para a cena 2', 'scene', 'F14'),
+  linked('OBS', 'obs_scene_3', 'cena 3', 'Troca para a cena 3', 'scene', 'F15'),
+  linked('OBS', 'obs_scene_4', 'cena 4', 'Troca para a cena 4', 'scene', 'F16'),
+  linked('OBS', 'obs_scene_5', 'cena 5', 'Troca para a cena 5', 'scene', 'F17'),
+  linked(
+    'OBS',
+    'obs_stream',
+    'iniciar/parar live',
+    'Inicia ou para a transmissão',
+    'broadcast',
+    'F18',
+  ),
+  linked('OBS', 'obs_record', 'gravação', 'Inicia ou para a gravação', 'record', 'F19'),
+  linked('OBS', 'obs_replay', 'salvar replay', 'Exige o Replay Buffer ligado', 'repeat', 'F21'),
+  linked(
+    'OBS',
+    'obs_mute_mic',
+    'mutar microfone',
+    'Liga ou desliga o microfone',
+    'mic-mute',
+    'F22',
+  ),
+  linked(
+    'OBS',
+    'obs_mute_desktop',
+    'mutar áudio do PC',
+    'Liga ou desliga o som do PC na live',
+    'volume-mute',
+    'F23',
+  ),
+  linked(
+    'OBS',
+    'obs_transition',
+    'transição',
+    'Faz a transição do Modo Estúdio',
+    'switch-window',
+    'F24',
+  ),
+  linked(
+    'Discord',
+    'discord_mute',
+    'mutar mic',
+    'Liga ou desliga o microfone',
+    'mic-mute',
+    'Ctrl',
+    'F13',
+  ),
+  linked(
+    'Discord',
+    'discord_deafen',
+    'ensurdecer',
+    'Liga ou desliga o áudio e o microfone',
+    'headphones',
+    'Ctrl',
+    'F14',
+  ),
+  logo(
+    'youtube',
+    'YouTube Studio',
+    'Abre o painel do seu canal',
+    site('https://studio.youtube.com'),
+    'youtube_studio',
+  ),
+  logo(
+    'twitch',
+    'Painel da Twitch',
+    'Abre o painel do streamer',
+    site('https://dashboard.twitch.tv'),
+    'twitch_dashboard',
   ),
 ]);
 

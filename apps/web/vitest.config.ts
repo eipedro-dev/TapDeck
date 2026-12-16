@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
-    // Buscar por papel acessível numa tela com 52 cartões é lento no jsdom, ainda mais no CI.
+    // Buscar por papel acessível numa tela com todos os cartões da biblioteca é lento no jsdom, ainda mais no CI.
     testTimeout: 20_000,
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],

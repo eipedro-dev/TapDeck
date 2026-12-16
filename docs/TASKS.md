@@ -68,7 +68,7 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
   - CA: cor do rótulo automática por luminância; erros de validação por campo.
 - [ ] **T1.6 (P0) Páginas** (RF-W03) — criar, renomear, reordenar, excluir; grade mínima 2×3, máxima 8×12 (P-06); aviso ao reduzir grade com botões.
   - Feito: criar, renomear, reordenar, duplicar e excluir. Falta: escolher o tamanho da grade; toda página nova é 4×3.
-- [X] **T1.7 (P0) Biblioteca** (RF-W06) — 52 botões por categoria, busca, favoritos, personalizados, adicionar; modelos "Abrir aplicativo" e "Abrir site" pedem parâmetros.
+- [X] **T1.7 (P0) Biblioteca** (RF-W06) — 68 botões por categoria, busca, favoritos, personalizados, adicionar; modelos "Abrir aplicativo" e "Abrir site" pedem parâmetros.
 - [X] **T1.8 (P0) Dispositivos** (RF-W08) — QR com contagem regressiva de 2 min, lista com status, renomear, revogar com confirmação.
 - [ ] **T1.9 (P1) Atividade** (RF-W09) — KPIs e tabela paginada.
   - Feito: "Últimas ações" na Visão geral, ao vivo. Falta: a tela própria com KPIs e paginação; a API já pagina.
@@ -141,7 +141,7 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
   - Feito: backoff com jitter, retomada e volta à conexão se o token for recusado. Falta: cache (T1.18) e o cenário "PC reinicia" automatizado; ele foi conferido à mão, com o app no navegador.
   - T: cenário "PC reinicia" automatizado com server de teste.
 - [ ] **T3.5 (P0) E2E completo** — Playwright (web + server real + adapter falso) e Maestro (mobile contra server de teste): parear → editar na web → ver no celular → tocar → ver na Atividade.
-- [ ] **T3.6 (P0) Checklist manual no Windows real** — `docs/manual-test-checklist.md` com os 52 botões, janela elevada, hibernação, Game Bar, firewall.
+- [ ] **T3.6 (P0) Checklist manual no Windows real** — `docs/manual-test-checklist.md` com os 68 botões, janela elevada, hibernação, Game Bar, firewall.
   - CA: todos marcados ou com limitação documentada.
 
 ---

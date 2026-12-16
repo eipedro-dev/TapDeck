@@ -65,7 +65,7 @@ O repositório está em desenvolvimento ativo. Você edita o deck na central web
   - Script de diagnóstico de ambiente em [`scripts/doctor.mjs`](scripts/doctor.mjs) (`pnpm doctor`).
 - **Contratos compartilhados (`packages/shared`)**:
   - Schemas Zod para validação de ações (`ActionSchema`), páginas e botões (`layout.ts`), protocolo WebSocket (`protocol.ts`), contratos de API (`api.ts`), teclas permitidas (`keys.ts`), registro curado de ícones (`icon-registry.ts`) e códigos de erro (`errors.ts`).
-  - Biblioteca com **52 botões prontos** em `packages/shared/src/default-library.ts`.
+  - Biblioteca com **68 botões prontos** em `packages/shared/src/default-library.ts`.
 - **Design System (`packages/design-tokens`)**:
   - Tokens de cores, tipografia, espaçamento, raios e movimento em TypeScript, com geração automática de variáveis CSS (`tokens.css` e `tailwind.css`).
 - **Central Web (`apps/web`)**:
@@ -182,7 +182,7 @@ TapDeck/
 ├─ packages/
 │  ├─ config/                   # tsconfig.base.json compartilhado
 │  ├─ design-tokens/            # Tokens de design em TS e CSS gerado
-│  └─ shared/                   # Schemas Zod, biblioteca de 52 botões, protocolo e erros
+│  └─ shared/                   # Schemas Zod, biblioteca de 68 botões, protocolo e erros
 ├─ scripts/
 │  ├─ build-brand-icons.mjs     # Gera os logotipos do celular a partir dos da web
 │  ├─ doctor.mjs                # Diagnóstico de ambiente e interfaces de rede
@@ -270,6 +270,8 @@ pnpm dev:mobile
 
 Pronto: o que você mudar em **Meu Deck** aparece no celular na hora.
 
+**Vai usar os botões do OBS ou do Discord?** Eles enviam teclas que não existem no seu teclado (F13 a F24), então é preciso ligar cada uma à função. Coloque o botão no Deck, abra os atalhos do programa (OBS: **Configurações › Teclas de atalho**; Discord: **Configurações › Teclas de atalho**), clique no campo da função e toque no botão no celular. Se o OBS estiver aberto como administrador, as teclas não chegam nele.
+
 **Esqueceu o PIN?** Pare o servidor, rode `pnpm reset:pin` e crie outro ao abrir a central.
 
 **Trocou um logotipo?** Eles ficam em `apps/web/public/assets/icons`. Depois de trocar, rode `pnpm build:brand-icons` para atualizar os do celular.
@@ -315,11 +317,13 @@ pnpm build
 
 O projeto conta com suítes de testes automatizados distribuídas por pacote/aplicação:
 
-- **`packages/shared`** (Vitest): testes de contratos Zod, layout, protocolo e validação dos 52 botões da biblioteca.
+- **`packages/shared`** (Vitest): testes de contratos Zod, layout, protocolo e validação dos 68 botões da biblioteca.
 - **`packages/design-tokens`** (Vitest): testes dos tokens de design.
 - **`apps/web`** (Vitest + Testing Library): PIN, edição do deck, biblioteca, páginas, dispositivos, ícones e contraste, com um servidor falso em memória.
 - **`apps/mobile`** (Jest + `jest-expo` + Testing Library): grade, leitura do QR Code, conexão com o servidor (rede simulada), modo offline e navegação entre as telas.
 - **`apps/server`** (Jest + Supertest + `socket.io-client`): PIN, layout, biblioteca, pareamento e execução das ações, com um Windows simulado e um banco temporário. Os fluxos completos do celular e da web estão em `test/`.
+
+O `pnpm test` roda uma suíte por vez. Cada uma já usa todos os núcleos: juntas, não terminam antes e fazem os testes mais pesados estourarem o tempo no CI.
 
 Comandos de verificação na raiz do repositório:
 

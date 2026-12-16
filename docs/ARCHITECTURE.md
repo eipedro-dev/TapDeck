@@ -61,7 +61,7 @@ tapdeck/
 │  ├─ web/               # Vite (central de configuração)
 │  └─ server/            # NestJS (roda no Windows)
 ├─ packages/
-│  ├─ shared/            # schemas zod, tipos, protocolo, biblioteca (52), erros
+│  ├─ shared/            # schemas zod, tipos, protocolo, biblioteca (68), erros
 │  ├─ design-tokens/     # cores, tipografia, espaçamento, motion (fonte única)
 │  └─ config/            # tsconfig base, eslint, prettier
 ├─ docs/                 # PRD, ARCHITECTURE, DESIGN, RULES, TASKS, ADRs, spikes
@@ -93,7 +93,7 @@ src/
 ├─ protocol.ts    # eventos WS, ack, versão do protocolo
 ├─ api.ts         # DTOs REST + interface TapdeckApi (HTTP real e MockApi)
 ├─ library.ts     # LibraryItem: botões prontos e personalizados
-├─ default-library.ts # os 52 botões prontos
+├─ default-library.ts # os 68 botões prontos
 ├─ default-layout.ts  # deck inicial: Principal e Mídia
 ├─ icon-registry.ts # ícones Reicon e os 19 logotipos permitidos (cada app mapeia nome → imagem)
 ├─ errors.ts      # códigos de erro estáveis
@@ -373,12 +373,12 @@ sequenceDiagram
 | Nível | Onde | Ferramenta | Foco |
 |---|---|---|---|
 | Unitário | shared, server (services, executors), web, mobile | Vitest (shared/web) · Jest (server) · jest-expo (mobile) | Schemas, regras, dispatcher com `FakePlatformAdapter`. |
-| Contrato | shared | Vitest | Os 52 itens da biblioteca passam em `ActionSchema`; eventos WS e DTOs válidos. |
+| Contrato | shared | Vitest | Os 68 itens da biblioteca passam em `ActionSchema`; eventos WS e DTOs válidos. |
 | Integração | server | supertest + socket.io-client + SQLite temporário | Auth, pareamento, CRUD, `button:press` ponta a ponta com adapter falso. |
 | Componente | web / mobile | Testing Library / RNTL | Grade, inspetor, `DeckButton` (estados), offline. |
 | E2E | web | Playwright (server real + adapter falso) | Setup → editar → parear → atividade. |
 | E2E | mobile | Maestro (emulador/aparelho) | Pareamento → painel → toque → estado. |
-| Manual | Windows real | Checklist em TASKS | Os 52 botões e as limitações conhecidas. |
+| Manual | Windows real | Checklist em TASKS | Os 68 botões e as limitações conhecidas. |
 
 ## 11. ADRs (registro de decisões)
 

@@ -11,9 +11,9 @@ import {
 } from '../src';
 
 describe('LIBRARY', () => {
-  it('has 52 items with unique keys, none of them custom', () => {
-    expect(LIBRARY).toHaveLength(52);
-    expect(new Set(LIBRARY.map((i) => i.key)).size).toBe(52);
+  it('has 68 items with unique keys, none of them custom', () => {
+    expect(LIBRARY).toHaveLength(68);
+    expect(new Set(LIBRARY.map((i) => i.key)).size).toBe(68);
     expect(LIBRARY.some((i) => i.custom || i.favorite)).toBe(false);
   });
 
@@ -47,11 +47,23 @@ describe('LIBRARY', () => {
 
   it('offers every logo, always on the dark background', () => {
     const logos = LIBRARY.filter((i) => i.icon.kind === 'builtin' && isBrandIconKey(i.icon.key));
-    expect(logos.map((i) => i.key).sort()).toEqual([...BRAND_ICON_KEYS].sort());
+    expect(BRAND_ICON_KEYS.filter((brand) => !isDefaultLibraryKey(brand))).toEqual([]);
     for (const item of logos) {
       expect(item.color, item.key).toBe(LOGO_BUTTON_COLOR);
       expect(item.gradient, item.key).toBeFalsy();
     }
+  });
+
+  it('gives each OBS and Discord command its own shortcut, shown in the description', () => {
+    const linked = LIBRARY.filter((i) => /^(obs|discord)_/.test(i.key));
+    expect(linked).toHaveLength(13);
+    const shortcuts = linked.map(({ key, description, action }) => {
+      const shortcut = action?.type === 'hotkey' ? action.keys.join('+') : '';
+      expect(shortcut, key).toMatch(/F(1[3-9]|2[0-4])$/);
+      expect(description, key).toContain(shortcut);
+      return shortcut;
+    });
+    expect(new Set(shortcuts).size).toBe(13);
   });
 
   it('tells default items from custom ones', () => {
