@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { type QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
   Link,
@@ -7,9 +7,12 @@ import {
   HeadContent,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { DeckProvider } from "@/state/deck-context";
+import { ServicesProvider, type Services } from "@/api/services";
 import { AppShell } from "@/components/tapdeck/app-shell";
+import { AuthGate } from "@/components/tapdeck/auth-gate";
 import { Toaster } from "@/components/ui/sonner";
+import { DeckProvider } from "@/state/deck-context";
+import { RealtimeProvider } from "@/state/server-status";
 
 function NotFoundComponent() {
   return (
@@ -39,7 +42,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold">Não foi possível abrir o Tapdeck</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          Tente carregar novamente. Suas configurações locais continuam salvas.
+          Tente carregar novamente. O seu Deck continua salvo no PC.
         </p>
         {import.meta.env.DEV && (
           <pre className="mt-4 max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-black/40 p-3 text-left text-xs">
@@ -60,40 +63,48 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   );
 }
 
-export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { title: "Tapdeck — Central de controle" },
-      {
-        name: "description",
-        content: "Configure seu Celular como um Stream Deck para Windows.",
-      },
-      { name: "author", content: "Tapdeck" },
-      { property: "og:title", content: "Tapdeck — Central de controle" },
-      {
-        property: "og:description",
-        content: "Seu computador, seus atalhos, um toque de distância.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  component: RootComponent,
-  notFoundComponent: NotFoundComponent,
-  errorComponent: ErrorComponent,
-});
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient; services: Services }>()(
+  {
+    head: () => ({
+      meta: [
+        { title: "Tapdeck — Central de controle" },
+        {
+          name: "description",
+          content: "Configure seu Celular como um Stream Deck para Windows.",
+        },
+        { name: "author", content: "Tapdeck" },
+        { property: "og:title", content: "Tapdeck — Central de controle" },
+        {
+          property: "og:description",
+          content: "Seu computador, seus atalhos, um toque de distância.",
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    }),
+    component: RootComponent,
+    notFoundComponent: NotFoundComponent,
+    errorComponent: ErrorComponent,
+  },
+);
 
 function RootComponent() {
-  const { queryClient } = Route.useRouteContext();
+  const { queryClient, services } = Route.useRouteContext();
   return (
-    <QueryClientProvider client={queryClient}>
-      <HeadContent />
-      <DeckProvider>
-        <AppShell>
-          <Outlet />
-        </AppShell>
-      </DeckProvider>
-      <Toaster position="bottom-right" />
-    </QueryClientProvider>
+    <ServicesProvider services={services}>
+      <QueryClientProvider client={queryClient}>
+        <HeadContent />
+        <AuthGate>
+          <RealtimeProvider>
+            <DeckProvider>
+              <AppShell>
+                <Outlet />
+              </AppShell>
+            </DeckProvider>
+          </RealtimeProvider>
+        </AuthGate>
+        <Toaster position="bottom-right" />
+      </QueryClientProvider>
+    </ServicesProvider>
   );
 }

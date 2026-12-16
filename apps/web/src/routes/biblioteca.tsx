@@ -1,3 +1,4 @@
+import type { LibraryCategory, LibraryItem } from "@tapdeck/shared";
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { Heart, LibraryBig, Search, SlidersHorizontal, X } from "@/lib/icons";
@@ -5,7 +6,7 @@ import { ButtonCard } from "@/components/tapdeck/button-card";
 import { PageHeader } from "@/components/tapdeck/page-header";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { CATEGORIES, LIBRARY, type Category } from "@/lib/deck-data";
+import { CATEGORIES, matchesSearch } from "@/lib/deck";
 import { useDeck } from "@/state/deck-context";
 import { cn } from "@/lib/utils";
 
@@ -15,13 +16,12 @@ export const Route = createFileRoute("/biblioteca")({
       { title: "Biblioteca de botões — Tapdeck" },
       {
         name: "description",
-        content:
-          "Explore 50 botões prontos para aplicativos, áudio, desenvolvimento, jogos, streaming e utilidades.",
+        content: "Explore botões prontos para aplicativos, áudio, jogos, streaming e utilidades.",
       },
       { property: "og:title", content: "Biblioteca de botões — Tapdeck" },
       {
         property: "og:description",
-        content: "50 ações prontas para deixar o seu Deck do seu jeito.",
+        content: "Ações prontas para deixar o seu Deck do seu jeito.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -31,35 +31,32 @@ export const Route = createFileRoute("/biblioteca")({
 });
 
 function LibraryPage() {
-  const { addToDeck, favorites, toggleFavorite, activePage } = useDeck();
+  const { addToDeck, library, toggleFavorite, activePage } = useDeck();
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState<Category | "Todas">("Todas");
+  const [category, setCategory] = useState<LibraryCategory | "all">("all");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
 
+  // Os personalizados têm a própria tela.
+  const items = useMemo(() => library.filter((item) => !item.custom), [library]);
   const filtered = useMemo(
     () =>
-      LIBRARY.filter((item) => {
-        const matchesSearch = `${item.name} ${item.description} ${item.actionType}`
-          .toLowerCase()
-          .includes(search.toLowerCase());
-        return (
-          matchesSearch &&
-          (category === "Todas" || item.category === category) &&
-          (!favoritesOnly || favorites.includes(item.templateId))
-        );
-      }),
-    [search, category, favoritesOnly, favorites],
+      items.filter(
+        (item) =>
+          matchesSearch(item, search) &&
+          (category === "all" || item.category === category) &&
+          (!favoritesOnly || item.favorite),
+      ),
+    [search, category, favoritesOnly, items],
   );
 
-  const add = (item: (typeof LIBRARY)[number]) => {
-    if (addToDeck(item)) {
-      setLastAdded(item.templateId);
-      window.setTimeout(
-        () => setLastAdded((current) => (current === item.templateId ? null : current)),
-        1800,
-      );
-    }
+  const add = async (item: LibraryItem) => {
+    if (!(await addToDeck(item))) return;
+    setLastAdded(item.key);
+    window.setTimeout(
+      () => setLastAdded((current) => (current === item.key ? null : current)),
+      1800,
+    );
   };
 
   return (
@@ -69,7 +66,7 @@ function LibraryPage() {
         description="Comece com um modelo pronto e personalize depois. Arraste um card diretamente para o Meu Deck ou adicione com um clique."
         badge={
           <span className="rounded-full border border-border bg-surface px-2.5 py-1 font-mono text-[9px] text-muted-foreground">
-            50 MODELOS
+            {items.length} MODELOS
           </span>
         }
       />
@@ -100,32 +97,34 @@ function LibraryPage() {
           >
             <Heart className={cn(favoritesOnly && "fill-current")} /> Favoritos{" "}
             <span className="rounded bg-background/20 px-1.5 font-mono text-[9px]">
-              {favorites.length}
+              {items.filter((item) => item.favorite).length}
             </span>
           </Button>
         </div>
         <div className="mt-4 flex items-center gap-2 overflow-x-auto pb-1">
           <SlidersHorizontal className="mr-1 h-4 w-4 shrink-0 text-muted-foreground" />
           <button
-            onClick={() => setCategory("Todas")}
+            onClick={() => setCategory("all")}
             className={cn(
               "shrink-0 cursor-pointer rounded-lg px-3 py-2 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground",
-              category === "Todas" && "bg-accent text-foreground",
+              category === "all" && "bg-accent text-foreground",
             )}
           >
-            Todas <span className="ml-1 font-mono text-[9px] opacity-60">50</span>
+            Todas <span className="ml-1 font-mono text-[9px] opacity-60">{items.length}</span>
           </button>
           {CATEGORIES.map((entry) => (
             <button
-              key={entry.name}
-              onClick={() => setCategory(entry.name)}
+              key={entry.key}
+              onClick={() => setCategory(entry.key)}
               className={cn(
                 "shrink-0 cursor-pointer rounded-lg px-3 py-2 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground",
-                category === entry.name && "bg-orange-soft text-primary",
+                category === entry.key && "bg-orange-soft text-primary",
               )}
             >
               {entry.short}
-              <span className="ml-1.5 font-mono text-[9px] opacity-60">10</span>
+              <span className="ml-1.5 font-mono text-[9px] opacity-60">
+                {items.filter((item) => item.category === entry.key).length}
+              </span>
             </button>
           ))}
         </div>
@@ -145,12 +144,11 @@ function LibraryPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {filtered.map((item) => (
             <ButtonCard
-              key={item.id}
+              key={item.key}
               item={item}
-              favorite={favorites.includes(item.templateId)}
-              onToggleFavorite={() => toggleFavorite(item.templateId)}
-              onAdd={() => add(item)}
-              added={lastAdded === item.templateId}
+              onToggleFavorite={() => void toggleFavorite(item.key)}
+              onAdd={() => void add(item)}
+              added={lastAdded === item.key}
             />
           ))}
         </div>
@@ -168,7 +166,7 @@ function LibraryPage() {
             className="mt-5 border-input bg-transparent"
             onClick={() => {
               setSearch("");
-              setCategory("Todas");
+              setCategory("all");
               setFavoritesOnly(false);
             }}
           >

@@ -1,23 +1,17 @@
+import { GLYPH_ICON_KEYS } from "@tapdeck/shared";
 import { describe, expect, it } from "vitest";
-import { ICON_CHOICES } from "@/components/tapdeck/deck-icon";
-import { DEFAULT_CUSTOM, INITIAL_ACTIVITY, LIBRARY } from "@/lib/deck-data";
-import { ICONS } from "@/lib/icons";
+import { ICON_LABELS } from "@/i18n/pt-br";
+import { GLYPH_ICONS } from "@/lib/glyph-icons";
 
-describe("Reicon icon map", () => {
-  it("has a Reicon component for every icon name used by the data", () => {
-    const used = new Set<string>([
-      ...LIBRARY.map((item) => item.icon),
-      ...DEFAULT_CUSTOM.map((item) => item.icon),
-      ...INITIAL_ACTIVITY.map((entry) => entry.icon),
-      ...ICON_CHOICES,
-    ]);
-    const missing = [...used].filter((name) => !ICONS[name]);
-    expect(missing).toEqual([]);
+describe("glyph icons", () => {
+  it("has a component and a name in Portuguese for every key of the contract", () => {
+    for (const key of GLYPH_ICON_KEYS) {
+      expect(GLYPH_ICONS[key], key).toBeTruthy();
+      expect(ICON_LABELS[key], key).toBeTruthy();
+    }
   });
 
-  it("exposes only renderable components", () => {
-    for (const [name, Icon] of Object.entries(ICONS)) {
-      expect(Icon, name).toBeTruthy();
-    }
+  it("gives each icon a different name", () => {
+    expect(new Set(Object.values(ICON_LABELS)).size).toBe(GLYPH_ICON_KEYS.length);
   });
 });

@@ -1,23 +1,30 @@
-import { useState } from "react";
+import { LIBRARY } from "@tapdeck/shared";
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { describe, expect, it } from "vitest";
-import { ButtonFields } from "@/components/tapdeck/button-editor";
+import { ButtonFields, type EditableButton } from "@/components/tapdeck/button-fields";
 import { DeckButton } from "@/components/tapdeck/deck-button";
-import {
-  DEFAULT_CUSTOM,
-  enforceBrandBackground,
-  hasLowLabelContrast,
-  isBackgroundLocked,
-  LIBRARY,
-  resolveLabelColor,
-  sanitizeItemUpdates,
-  type DeckItem,
-} from "@/lib/deck-data";
+import { hasLowLabelContrast, isBackgroundLocked, resolveLabelColor } from "@/lib/appearance";
 import { contrastRatio } from "@/lib/color";
+import { buttonFromItem } from "@/lib/deck";
+import { applyUpdates } from "@/lib/layout-edits";
 
-const libraryItem = (id: string) => LIBRARY.find((item) => item.templateId === id)!;
+const libraryButton = (key: string): EditableButton => {
+  const item = LIBRARY.find((entry) => entry.key === key)!;
+  return buttonFromItem(item, item.action!);
+};
 
-function Harness({ initial }: { initial: DeckItem }) {
+/** Criado a partir de um item que não é da biblioteca padrão. */
+const CUSTOM: EditableButton = {
+  label: "Daily",
+  icon: { kind: "builtin", key: "video" },
+  color: "#E85002",
+  gradient: false,
+  action: { type: "open_url", url: "https://exemplo.com" },
+  libraryKey: "custom-1",
+};
+
+function Harness({ initial }: { initial: EditableButton }) {
   const [item, setItem] = useState(initial);
   return (
     <>
@@ -26,9 +33,7 @@ function Harness({ initial }: { initial: DeckItem }) {
       </div>
       <ButtonFields
         item={item}
-        onChange={(updates) =>
-          setItem((current) => ({ ...current, ...sanitizeItemUpdates(current, updates) }))
-        }
+        onChange={(updates) => setItem((current) => applyUpdates(current, updates))}
       />
     </>
   );
@@ -66,7 +71,7 @@ describe("button name color", () => {
   });
 
   it("toggles between black and white and updates the preview immediately", () => {
-    const { container } = render(<Harness initial={DEFAULT_CUSTOM[0]!} />);
+    const { container } = render(<Harness initial={CUSTOM} />);
     expect(previewLabel(container)).toHaveAttribute("data-label-color", "white");
     expect(previewLabel(container)).toHaveStyle({ color: "#FFFFFF" });
 
@@ -81,19 +86,17 @@ describe("button name color", () => {
   });
 
   it("is independent from the icon and the background", () => {
-    const { container } = render(<Harness initial={DEFAULT_CUSTOM[0]!} />);
+    const { container } = render(<Harness initial={CUSTOM} />);
     fireEvent.click(screen.getByRole("button", { name: "Preto" }));
     fireEvent.click(screen.getByRole("button", { name: "Selecionar cor #333333" }));
     expect(previewLabel(container)).toHaveAttribute("data-label-color", "black");
-    fireEvent.click(screen.getByRole("button", { name: "Selecionar ícone Camera" }));
+    fireEvent.click(screen.getByRole("button", { name: "Selecionar ícone Câmera" }));
     expect(previewLabel(container)).toHaveAttribute("data-label-color", "black");
   });
 
   it("warns when the chosen color has low contrast with the background", () => {
     render(
-      <Harness
-        initial={{ ...DEFAULT_CUSTOM[0]!, color: "#FFFFFF", gradient: false, labelColor: "white" }}
-      />,
+      <Harness initial={{ ...CUSTOM, color: "#FFFFFF", gradient: false, labelColor: "white" }} />,
     );
     expect(screen.getByRole("status")).toHaveTextContent("Contraste baixo");
     fireEvent.click(screen.getByRole("button", { name: "Preto" }));
@@ -102,45 +105,17 @@ describe("button name color", () => {
 });
 
 describe("official brand icon background lock", () => {
-  it("locks only library buttons that use an official logo", () => {
-    expect(isBackgroundLocked(libraryItem("chrome"))).toBe(true);
-    expect(isBackgroundLocked(libraryItem("steam"))).toBe(true);
-    expect(isBackgroundLocked(libraryItem("word"))).toBe(true);
-    expect(isBackgroundLocked(libraryItem("volume-up"))).toBe(false);
-    expect(isBackgroundLocked({ brand: "googlechrome", custom: true })).toBe(false);
-    expect(isBackgroundLocked(DEFAULT_CUSTOM[0]!)).toBe(false);
-  });
-
-  it("drops background changes for locked items but keeps the others", () => {
-    const chrome = libraryItem("chrome");
-    const result = sanitizeItemUpdates(chrome, {
-      color: "#FF00FF",
-      gradient: true,
-      name: "Navegador",
-      labelColor: "black",
-    });
-    expect(result).toEqual({ name: "Navegador", labelColor: "black" });
-  });
-
-  it("allows background changes on custom buttons and on library buttons without a logo", () => {
-    const update = { color: "#FF00FF", gradient: false };
-    expect(sanitizeItemUpdates(DEFAULT_CUSTOM[0]!, update)).toEqual(update);
-    expect(sanitizeItemUpdates(libraryItem("mute"), update)).toEqual(update);
-  });
-
-  it("restores the library background for saved or imported locked items", () => {
-    const chrome = libraryItem("chrome");
-    const tampered = { ...chrome, color: "#FF00FF", gradient: true };
-    expect(enforceBrandBackground(tampered)).toMatchObject({
-      color: chrome.color,
-      gradient: chrome.gradient,
-    });
-    const custom = { ...DEFAULT_CUSTOM[0]!, color: "#FF00FF" };
-    expect(enforceBrandBackground(custom)).toBe(custom);
+  it("locks only default library buttons that use an official logo", () => {
+    expect(isBackgroundLocked(libraryButton("googlechrome"))).toBe(true);
+    expect(isBackgroundLocked(libraryButton("steam"))).toBe(true);
+    expect(isBackgroundLocked(libraryButton("volume_up"))).toBe(false);
+    const logo = { kind: "builtin" as const, key: "googlechrome" };
+    expect(isBackgroundLocked({ icon: logo, libraryKey: "custom-1" })).toBe(false);
+    expect(isBackgroundLocked({ icon: logo })).toBe(false);
   });
 
   it("disables the background controls in the editor and explains why", () => {
-    const { container } = render(<Harness initial={libraryItem("chrome")} />);
+    const { container } = render(<Harness initial={libraryButton("googlechrome")} />);
     expect(screen.getByRole("button", { name: "Selecionar cor #E85002" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Usar gradiente oficial" })).toBeDisabled();
     expect(screen.getByLabelText("Cor personalizada")).toBeDisabled();
@@ -155,13 +130,13 @@ describe("official brand icon background lock", () => {
   });
 
   it("still lets the name color change on a locked button", () => {
-    const { container } = render(<Harness initial={libraryItem("chrome")} />);
+    const { container } = render(<Harness initial={libraryButton("googlechrome")} />);
     fireEvent.click(screen.getByRole("button", { name: "Preto" }));
     expect(previewLabel(container)).toHaveAttribute("data-label-color", "black");
   });
 
   it("keeps the background editable on custom buttons", () => {
-    const { container } = render(<Harness initial={DEFAULT_CUSTOM[0]!} />);
+    const { container } = render(<Harness initial={CUSTOM} />);
     const swatch = screen.getByRole("button", { name: "Selecionar cor #333333" });
     expect(swatch).toBeEnabled();
     fireEvent.click(swatch);
@@ -172,9 +147,25 @@ describe("official brand icon background lock", () => {
   });
 
   it("unlocks the background when the official logo is replaced by a generic icon", () => {
-    render(<Harness initial={libraryItem("chrome")} />);
+    render(<Harness initial={libraryButton("googlechrome")} />);
     expect(screen.getByRole("button", { name: "Selecionar cor #333333" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Selecionar ícone Camera" }));
+    fireEvent.click(screen.getByRole("button", { name: "Selecionar ícone Câmera" }));
     expect(screen.getByRole("button", { name: "Selecionar cor #333333" })).toBeEnabled();
+  });
+
+  it("gives the dark background of the logos when one is chosen", () => {
+    const { container } = render(<Harness initial={{ ...CUSTOM, gradient: true }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Selecionar logotipo Spotify" }));
+    const preview = container.querySelector("[data-testid='preview'] button") as HTMLElement;
+    expect(preview.style.background).toContain("rgb(25, 25, 25)");
+    expect(preview.querySelector("img")).toHaveAttribute("src", "/assets/icons/apps/spotify.svg");
+  });
+
+  it("offers the 19 logos and marks the current one", () => {
+    render(<Harness initial={libraryButton("googlechrome")} />);
+    expect(screen.getAllByRole("button", { name: /Selecionar logotipo/ })).toHaveLength(19);
+    expect(
+      screen.getByRole("button", { name: "Selecionar logotipo Google Chrome" }),
+    ).toHaveAttribute("aria-pressed", "true");
   });
 });

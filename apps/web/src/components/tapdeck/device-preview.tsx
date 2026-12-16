@@ -1,21 +1,24 @@
+import type { Page } from "@tapdeck/shared";
 import { useState, type DragEvent } from "react";
+import { gridTemplate, LIBRARY_DRAG_TYPE, pageSlots } from "@/lib/deck";
 import { Move, Trash2 } from "@/lib/icons";
-import type { DeckPage } from "@/lib/deck-data";
-import { DeckButton, EmptySlot } from "./deck-button";
 import { cn } from "@/lib/utils";
+import { DeckButton, EmptySlot } from "./deck-button";
 
 interface DevicePreviewProps {
-  page: DeckPage;
+  page: Page;
+  deviceName: string;
   selectedSlot: number | null;
   onSelect: (index: number) => void;
   onAdd: (index: number) => void;
   onMove: (from: number, to: number) => void;
-  onAddTemplate: (templateId: string, slot: number) => void;
+  onAddTemplate: (libraryKey: string, slot: number) => void;
   onRemove: (index: number) => void;
 }
 
 export function DevicePreview({
   page,
+  deviceName,
   selectedSlot,
   onSelect,
   onAdd,
@@ -34,9 +37,9 @@ export function DevicePreview({
 
   const drop = (event: DragEvent, index: number) => {
     event.preventDefault();
-    const templateId = event.dataTransfer.getData("application/x-tapdeck-template");
-    if (templateId) onAddTemplate(templateId, index);
-    else if (dragging !== null) onMove(dragging, index);
+    const libraryKey = event.dataTransfer.getData(LIBRARY_DRAG_TYPE);
+    if (libraryKey) onAddTemplate(libraryKey, index);
+    else if (dragging !== null && dragging !== index) onMove(dragging, index);
     setDragging(null);
     setOverSlot(null);
   };
@@ -44,19 +47,19 @@ export function DevicePreview({
   return (
     <section
       className="surface-panel relative overflow-hidden p-4 sm:p-6"
-      aria-label="Visualização do Galaxy A10"
+      aria-label="Visualização do Deck"
     >
       <div className="pointer-events-none absolute inset-0 subtle-grid opacity-[0.12]" />
       <div className="relative mb-5 flex items-center justify-between">
         <div>
           <p className="tech-label text-muted-foreground">DISPOSITIVO ATIVO</p>
           <h3 className="mt-1.5 text-sm font-medium">
-            Samsung Galaxy A10{" "}
+            {deviceName}{" "}
             <span className="ml-2 font-normal text-muted-foreground">/ {page.name}</span>
           </h3>
         </div>
         <span className="rounded-full border border-border bg-surface-raised px-3 py-1 font-mono text-[9px] text-muted-foreground">
-          HORIZONTAL · 4 × 3
+          HORIZONTAL · {page.cols} × {page.rows}
         </span>
       </div>
 
@@ -64,8 +67,8 @@ export function DevicePreview({
         <div className="device-shadow rounded-[28px] border border-input bg-surface-raised p-2.5 sm:p-3.5">
           <div className="relative aspect-[16/9] overflow-hidden rounded-[19px] border border-border bg-background p-3 sm:p-4">
             <span className="absolute left-1.5 top-1/2 h-10 w-1 -translate-y-1/2 rounded-full bg-surface-hover" />
-            <div className="grid h-full grid-cols-4 grid-rows-3 gap-2 sm:gap-2.5">
-              {page.slots.map((item, index) => (
+            <div className="grid h-full gap-2 sm:gap-2.5" style={gridTemplate(page)}>
+              {pageSlots(page).map((item, index) => (
                 <div
                   key={item?.id ?? `empty-${index}`}
                   className={cn(
