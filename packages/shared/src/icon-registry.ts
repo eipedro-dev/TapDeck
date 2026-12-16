@@ -104,12 +104,16 @@ export const ICON_KEYS = [...GLYPH_ICON_KEYS, ...BRAND_ICON_KEYS] as const;
 
 export type IconKey = (typeof ICON_KEYS)[number];
 
-export const DEFAULT_ICON_KEY: IconKey = 'app-window';
+export const DEFAULT_ICON_KEY: GlyphIconKey = 'app-window';
 
-export function isIconKey(value: string): value is IconKey {
-  return (ICON_KEYS as readonly string[]).includes(value);
+export function isGlyphIconKey(value: string): value is GlyphIconKey {
+  return (GLYPH_ICON_KEYS as readonly string[]).includes(value);
 }
 
 export function isBrandIconKey(value: string): value is BrandIconKey {
   return (BRAND_ICON_KEYS as readonly string[]).includes(value);
+}
+
+export function isIconKey(value: string): value is IconKey {
+  return isGlyphIconKey(value) || isBrandIconKey(value);
 }

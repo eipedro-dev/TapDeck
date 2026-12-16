@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { colors } from '@tapdeck/design-tokens';
+import { BRAND_ICONS } from '../src/components/brand-icons';
 import { labelColorFor } from '../src/components/label-color';
 import { DeckPage } from '../src/features/panel/deck-page';
 import { gridMetrics } from '../src/features/panel/grid';
@@ -40,6 +41,25 @@ describe('DeckPage', () => {
 
     expect(screen.getByTestId('icon-volume-mute')).toBeTruthy();
     expect(screen.getByTestId('icon-app-window')).toBeTruthy();
+  });
+
+  it('renders the official logo on the background of the button', async () => {
+    const button = makeButton({ icon: { kind: 'builtin', key: 'spotify' }, color: '#191919' });
+    await renderPage(makePage(4, 3, { buttons: [button] }));
+
+    expect(screen.getByTestId('icon-spotify').props.source).toBe(BRAND_ICONS.spotify);
+    expect(screen.queryByTestId('button-gradient')).toBeNull();
+  });
+
+  it('uses the label color chosen in the web, or the most readable one', async () => {
+    const buttons = [
+      makeButton({ label: 'Escolhida', labelColor: 'black' }),
+      makeButton({ id: 'auto', col: 1, label: 'Automática' }),
+    ];
+    await renderPage(makePage(4, 3, { buttons }));
+
+    expect(screen.getByText('Escolhida')).toHaveStyle({ color: colors.bg });
+    expect(screen.getByText('Automática')).toHaveStyle({ color: colors.white });
   });
 
   it('renders an image instead of the icon', async () => {

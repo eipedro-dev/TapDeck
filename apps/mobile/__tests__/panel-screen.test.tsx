@@ -48,6 +48,19 @@ it.each<[ConnectionStatus, string]>([
   expect(await screen.findByText(label)).toBeTruthy();
 });
 
+it('shows a change made in the web without reloading the screen', async () => {
+  const { changeLayout } = await renderPanel(makeService('connected'));
+  await layoutPager();
+  expect(screen.queryByText('Navegador')).toBeNull();
+
+  await act(async () =>
+    changeLayout([makePage(4, 3, { buttons: [makeButton({ label: 'Navegador' })] })]),
+  );
+
+  expect(screen.getByText('Navegador')).toBeTruthy();
+  expect(screen.queryByText('Botão 1')).toBeNull();
+});
+
 it('sends the button id and vibrates when pressed', async () => {
   const { service } = await renderPanel(makeService('connected'));
   await layoutPager();

@@ -1,4 +1,11 @@
 import { colors } from '@tapdeck/design-tokens';
+import type { LabelColor } from '@tapdeck/shared';
+
+/** Cor escolhida na central web. */
+export const LABEL_COLORS: Record<LabelColor, string> = {
+  black: colors.bg,
+  white: colors.white,
+};
 
 function luminance(hex: string): number {
   const value = Number.parseInt(hex.slice(1), 16);
