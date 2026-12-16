@@ -8,6 +8,7 @@ import {
 import type { ApiErrorBody, ErrorCode } from '@tapdeck/shared';
 import type { Response } from 'express';
 import { ApiException } from './api-exception';
+import { loggable } from './loggable';
 
 const CODE_BY_STATUS: Partial<Record<number, ErrorCode>> = {
   400: 'VALIDATION_ERROR',
@@ -29,7 +30,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
       exception instanceof ApiException
         ? exception.code
         : (CODE_BY_STATUS[status] ?? 'INTERNAL_ERROR');
-    if (code === 'INTERNAL_ERROR') this.logger.error(exception);
+    if (code === 'INTERNAL_ERROR') this.logger.error(loggable(exception));
 
     const body: ApiErrorBody = {
       code,

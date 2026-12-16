@@ -4,6 +4,7 @@ import {
   Logger,
   type OnApplicationShutdown,
 } from '@nestjs/common';
+import { loggable } from '@tapdeck/server-common';
 import {
   buildCloudLink,
   PC_LINK_TTL_MS,
@@ -63,7 +64,7 @@ export class CloudLinkService implements OnApplicationShutdown {
     try {
       await this.askForApproval();
     } catch (error) {
-      if (!this.stopped.signal.aborted) this.logger.error(error);
+      if (!this.stopped.signal.aborted) this.logger.error(loggable(error));
     } finally {
       this.linking = false;
     }

@@ -1,5 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ApiException, createSecret, hashSecret } from '@tapdeck/server-common';
+import {
+  ApiException,
+  createSecret,
+  hashSecret,
+  loggable,
+} from '@tapdeck/server-common';
 import {
   buildCloudLink,
   PASSWORD_RESET_TTL_MS,
@@ -39,7 +44,7 @@ export class PasswordResetService {
       return { sending: Promise.resolve() };
     }
     const sending = this.sendLink(email).catch((error: unknown) =>
-      this.logger.error(error),
+      this.logger.error(loggable(error)),
     );
     return { sending };
   }

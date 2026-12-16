@@ -1,7 +1,7 @@
 import { type ArgumentsHost, HttpException, Logger } from '@nestjs/common';
 import { ERROR_CODES } from '@tapdeck/shared';
 import { describe, expect, it, vi } from 'vitest';
-import { ApiException, ApiExceptionFilter, refusal } from '../src';
+import { ApiException, ApiExceptionFilter, loggable, refusal } from '../src';
 
 const respondTo = (exception: unknown) => {
   const json = vi.fn();
@@ -51,4 +51,30 @@ it('has an HTTP status for every code', () => {
 
 it('carries the code to a refused socket', () => {
   expect(refusal('UNAUTHORIZED')).toMatchObject({ data: { code: 'UNAUTHORIZED' } });
+});
+
+describe('loggable', () => {
+  it('leaves out the values of a failed query, and keeps its cause', () => {
+    const error = Object.assign(
+      new Error(
+        'Failed query: insert into users values (?)\nparams: ana@example.com,$argon2id$hash',
+      ),
+      {
+        query: 'insert into users values (?)',
+        params: ['ana@example.com', '$argon2id$hash'],
+        cause: new Error('database is asleep'),
+      },
+    );
+
+    const text = loggable(error);
+
+    expect(text).toContain('insert into users');
+    expect(text).toContain('database is asleep');
+    expect(text).not.toMatch(/ana@example|argon2id/);
+  });
+
+  it('shows where any other error came from', () => {
+    expect(loggable(new Error('boom'))).toMatch(/boom\n\s+at /);
+    expect(loggable('just a text')).toBe('just a text');
+  });
 });

@@ -8,7 +8,7 @@ import {
   SubscribeMessage,
   WebSocketGateway,
 } from '@nestjs/websockets';
-import { RateLimiter, refusal } from '@tapdeck/server-common';
+import { loggable, RateLimiter, refusal } from '@tapdeck/server-common';
 import {
   EVENTS,
   HandshakeAuth,
@@ -61,7 +61,7 @@ export class PcGateway
         },
         (error: unknown) => {
           // Falha do banco não é PC desvinculado: com `UNAUTHORIZED`, ele apagaria a cópia.
-          this.logger.error(error);
+          this.logger.error(loggable(error));
           next(refusal('INTERNAL_ERROR'));
         },
       );
@@ -85,7 +85,9 @@ export class PcGateway
     const { pc } = socket.data;
     // Uma sala por conta, para os avisos, e uma por PC, para desvincular.
     await socket.join([pc.userId, pc.id]);
-    await this.pcs.connected(pc).catch((error) => this.logger.error(error));
+    await this.pcs
+      .connected(pc)
+      .catch((error) => this.logger.error(loggable(error)));
   }
 
   async handleDisconnect(socket: PcSocket): Promise<void> {
@@ -96,7 +98,7 @@ export class PcGateway
         await this.devices.setConnected(pc.userId, pc.id, []);
       }
     } catch (error) {
-      this.logger.error(error);
+      this.logger.error(loggable(error));
     }
   }
 

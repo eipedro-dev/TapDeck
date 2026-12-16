@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { loggable } from '@tapdeck/server-common';
 import {
   type Button,
   type ButtonPressResult,
@@ -50,7 +51,7 @@ export class ActivityOutbox {
       this.added.next();
     } catch (error) {
       // A ação já aconteceu: falhar ao registrar não pode virar erro no celular.
-      this.logger.error(error);
+      this.logger.error(loggable(error));
     }
   }
 
