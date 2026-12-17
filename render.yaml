@@ -27,7 +27,7 @@ services:
       - key: TAPDECK_CLOUD_JWT_SECRET
         generateValue: true
       - key: TAPDECK_CLOUD_PROXY_HOPS # confira com `pnpm check:cloud` depois de publicar
-        value: '2'
+        value: '3'
       - key: TAPDECK_CLOUD_DATABASE_URL
         sync: false
       - key: TAPDECK_CLOUD_DATABASE_TOKEN
