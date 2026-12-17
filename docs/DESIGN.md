@@ -145,6 +145,7 @@ O símbolo é o `apps/web/public/favicon.svg`. O ícone do app e a abertura são
 - Ocupa a célula toda (retangular em paisagem), raio `md`, preenchimento = cor do botão ou gradiente de marca (§2.2), número da posição em JetBrains Mono no canto superior esquerdo, ícone/imagem centralizado e rótulo embaixo (máx. 2 linhas, ellipsis).
 - Alvo ≥ 48 dp (na prática bem maior no A10).
 - Estados: `idle`, `pressed`, `executing`, `success`, `error`, `disabled` (offline), e na web `selected`, `drop-target`, `dragging`.
+- **Ligado** (mobile): contorno laranja de 3 px, separado do fundo por 2 px de `bg` para aparecer também sobre o gradiente. Só nos botões da biblioteca que ligam e desligam algo: som, gravação, live e microfone/áudio do OBS e do Discord. O leitor de tela diz “selecionado”. Sem conexão, o contorno some.
 - Imagem de fundo: rótulo com escurecimento sutil por baixo para garantir contraste.
 
 ### 7.2 Status

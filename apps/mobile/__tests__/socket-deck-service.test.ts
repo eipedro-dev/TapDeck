@@ -185,6 +185,21 @@ describe('account and computer', () => {
 });
 
 describe('connection', () => {
+  it('knows what is on only while the computer can tell', () => {
+    const { service, socket } = start();
+    socket.fire('server:hello', hello());
+    socket.fire('toggles:changed', { active: ['sound', 'from_a_newer_pc'] });
+    socket.fire('toggles:changed', 'garbage');
+    expect(service.getActiveToggles()).toEqual(['sound', 'from_a_newer_pc']);
+
+    socket.fire('disconnect', 'transport close');
+    expect(service.getActiveToggles()).toEqual([]);
+
+    socket.fire('toggles:changed', { active: ['sound'] });
+    service.disconnect();
+    expect(service.getActiveToggles()).toEqual([]);
+  });
+
   it('shows reconnecting, then offline after some failures, and recovers', () => {
     const { service, seen, socket } = start();
 

@@ -1,5 +1,5 @@
 import { colors } from '@tapdeck/design-tokens';
-import type { Page } from '@tapdeck/shared';
+import { toggleOf, type Page } from '@tapdeck/shared';
 import { memo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DeckButton } from '../../components/deck-button';
@@ -13,6 +13,7 @@ export interface DeckPageProps {
   width: number;
   height: number;
   disabled: boolean;
+  activeToggles: readonly string[];
   getImageSource: DeckService['getImageSource'];
   onPressButton: (buttonId: string) => void;
 }
@@ -22,6 +23,7 @@ export const DeckPage = memo(function DeckPage({
   width,
   height,
   disabled,
+  activeToggles,
   getImageSource,
   onPressButton,
 }: DeckPageProps) {
@@ -53,6 +55,7 @@ export const DeckPage = memo(function DeckPage({
             height={cellHeight}
             iconSize={iconSize}
             disabled={disabled}
+            active={activeToggles.includes(toggleOf(button) ?? '')}
             imageSource={
               button.icon.kind === 'image' ? getImageSource(button.icon.assetId) : undefined
             }

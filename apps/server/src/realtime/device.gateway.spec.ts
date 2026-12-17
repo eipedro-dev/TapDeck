@@ -11,6 +11,7 @@ import { LayoutService } from '../layout/layout.service';
 import { FakePlatformAdapter } from '../platform/fake-platform-adapter';
 import { ButtonPressService } from './button-press.service';
 import { DeviceGateway } from './device.gateway';
+import { TogglesService } from './toggles.service';
 
 let temp: TempDatabase;
 beforeEach(() => {
@@ -22,6 +23,7 @@ it('runs nothing for a phone that left the account, even while still connected',
   const store = linkedStore(temp.db);
   const adapter = new FakePlatformAdapter();
   const layout = new LayoutService(store);
+  const toggles = new TogglesService(adapter);
   const gateway = new DeviceGateway(
     store,
     new DevicesService(store),
@@ -30,7 +32,9 @@ it('runs nothing for a phone that left the account, even while still connected',
       layout,
       new ActionDispatcher(adapter),
       new ActivityOutbox(temp.db),
+      toggles,
     ),
+    toggles,
   );
   const disconnect = jest.fn();
   const socket = { data: { device: PHONE }, disconnect };

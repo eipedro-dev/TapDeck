@@ -58,6 +58,7 @@ export const makePc = (over: Partial<Pc> = {}): Pc => ({
 /** Serviço controlado pelo teste, sem timers. Começa com a conta aberta e um PC escolhido. */
 export function makeService(initial: ConnectionStatus, pages: Page[] = [makePage(4, 3)]) {
   let status = initial;
+  let activeToggles: readonly string[] = [];
   let pc: ChosenPc | null = { id: 'pc-1', name: 'PC-TESTE' };
   let account: AccountSummary | null = { name: 'Ana', email: 'ana@example.com' };
   const listeners = new Set<() => void>();
@@ -88,6 +89,7 @@ export function makeService(initial: ConnectionStatus, pages: Page[] = [makePage
       notify();
     }),
     getStatus: () => status,
+    getActiveToggles: () => activeToggles,
     getIssue: jest.fn((): ConnectionIssue | null => null),
     connect: jest.fn(),
     disconnect: jest.fn(),
@@ -103,6 +105,10 @@ export function makeService(initial: ConnectionStatus, pages: Page[] = [makePage
     status = next;
     notify();
   };
+  const setActiveToggles = (next: readonly string[]) => {
+    activeToggles = next;
+    notify();
+  };
   const setPc = (next: ChosenPc | null) => {
     pc = next;
     notify();
@@ -116,7 +122,7 @@ export function makeService(initial: ConnectionStatus, pages: Page[] = [makePage
     service.getLayout.mockResolvedValue({ revision: 2, pages: changed });
     layoutListeners.forEach((listener) => listener());
   };
-  return { service, setStatus, setPc, setAccount, changeLayout };
+  return { service, setStatus, setActiveToggles, setPc, setAccount, changeLayout };
 }
 
 /** Abre as telas com um serviço controlado, dentro de um `Stack`, como no app. */

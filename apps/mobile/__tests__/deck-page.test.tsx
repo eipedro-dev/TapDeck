@@ -7,7 +7,7 @@ import { gridMetrics } from '../src/features/panel/grid';
 import { makeButton, makePage } from './support';
 import type { Page } from '@tapdeck/shared';
 
-const renderPage = async (page: Page, disabled = false) => {
+const renderPage = async (page: Page, disabled = false, activeToggles: string[] = []) => {
   const onPressButton = jest.fn();
   await render(
     <DeckPage
@@ -15,6 +15,7 @@ const renderPage = async (page: Page, disabled = false) => {
       width={712}
       height={240}
       disabled={disabled}
+      activeToggles={activeToggles}
       getImageSource={() => 1}
       onPressButton={onPressButton}
     />,
@@ -75,6 +76,21 @@ describe('DeckPage', () => {
     await renderPage(makePage(4, 3, { buttons }));
 
     expect(screen.getAllByTestId('button-gradient')).toHaveLength(1);
+  });
+
+  it('outlines only the buttons of what is on', async () => {
+    const hotkey = { type: 'hotkey' as const, keys: ['F22' as const] };
+    const buttons = [
+      makeButton({ label: 'Som' }),
+      makeButton({ id: 'a', col: 1, label: 'Mic', action: hotkey, libraryKey: 'discord_mute' }),
+      makeButton({ id: 'b', col: 2, label: 'Copiar', action: hotkey, libraryKey: 'copy' }),
+    ];
+    await renderPage(makePage(4, 3, { buttons }), false, ['discord_mute']);
+
+    expect(screen.getAllByTestId('active-ring')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Mic' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Som' })).not.toBeSelected();
+    expect(screen.getByRole('button', { name: 'Copiar' })).not.toBeSelected();
   });
 
   it('reports only the button id when pressed', async () => {

@@ -20,6 +20,8 @@ export const NAMESPACES = {
 export const EVENTS = {
   buttonPress: 'button:press',
   layoutChanged: 'layout:changed',
+  /** O que está ligado no PC: som mudo, microfone mutado, gravação... */
+  togglesChanged: 'toggles:changed',
   devicePresence: 'device:presence',
   activityNew: 'activity:new',
   serverHello: 'server:hello',

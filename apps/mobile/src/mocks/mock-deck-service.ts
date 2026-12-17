@@ -1,4 +1,4 @@
-import { DEFAULT_LAYOUT, type Pc } from '@tapdeck/shared';
+import { DEFAULT_LAYOUT, toggleOf, type Pc } from '@tapdeck/shared';
 import { CloudError } from '../core/cloud-client';
 import type { AccountSummary, ChosenPc, ConnectionStatus, DeckService } from '../core/deck-service';
 
@@ -19,6 +19,8 @@ const makePc = (id: string, name: string, online: boolean): Pc => ({
 });
 const PCS = [makePc('pc-1', 'PC-PEDRO', true), makePc('pc-2', 'NOTEBOOK', false)];
 
+const BUTTONS = DEFAULT_LAYOUT.pages.flatMap(({ buttons }) => buttons);
+
 const LAYOUT_DELAY_MS = 300;
 const CLOUD_DELAY_MS = 500;
 const CONNECT_DELAY_MS = 900;
@@ -31,6 +33,7 @@ export function createMockDeckService(): DeckService {
   let account: AccountSummary | null = null;
   let pc: ChosenPc | null = null;
   let status: ConnectionStatus = 'idle';
+  let activeToggles: readonly string[] = [];
   let connectTimer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((listener) => listener());
@@ -87,12 +90,21 @@ export function createMockDeckService(): DeckService {
     },
 
     getStatus: () => status,
+    getActiveToggles: () => activeToggles,
     getIssue: () => (status === 'offline' ? 'UNREACHABLE' : null),
     connect,
     disconnect: () => setStatus('offline'),
-    press: async () => {
+    press: async (buttonId) => {
       if (status !== 'connected') return { ok: false, errorCode: 'ACTION_FAILED', durationMs: 0 };
       await wait(PRESS_DELAY_MS);
+      const button = BUTTONS.find(({ id }) => id === buttonId);
+      const toggle = button && toggleOf(button);
+      if (toggle) {
+        activeToggles = activeToggles.includes(toggle)
+          ? activeToggles.filter((active) => active !== toggle)
+          : [...activeToggles, toggle];
+        notify();
+      }
       return { ok: true, durationMs: PRESS_DELAY_MS };
     },
 

@@ -49,6 +49,11 @@ export function useConnectionStatus(): ConnectionStatus {
   return useSyncExternalStore(service.onChange, service.getStatus);
 }
 
+export function useActiveToggles(): readonly string[] {
+  const service = useDeckService();
+  return useSyncExternalStore(service.onChange, service.getActiveToggles);
+}
+
 export function useConnectionIssue(): ConnectionIssue | null {
   const service = useDeckService();
   return useSyncExternalStore(service.onChange, service.getIssue);

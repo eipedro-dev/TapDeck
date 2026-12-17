@@ -28,7 +28,8 @@ const setup = () => {
   const send = jest.fn(() => Promise.resolve());
   const launch = jest.fn(() => Promise.resolve());
   const find = jest.fn((value: string) => Promise.resolve(`C:\\${value}`));
-  const keys = { start: jest.fn(), stop: jest.fn(), send };
+  const isMuted = jest.fn(() => Promise.resolve(true));
+  const keys = { start: jest.fn(), stop: jest.fn(), send, isMuted };
   return {
     adapter: new WindowsPlatformAdapter(keys, launch, find),
     keys,
@@ -67,6 +68,10 @@ describe('WindowsPlatformAdapter', () => {
       ['explorer.exe', ['ms-settings:']],
       ['explorer.exe', ['https://example.com/?a=1&b=2']],
     ]);
+  });
+
+  it('asks the session whether the sound is muted', async () => {
+    expect(await setup().adapter.isMuted()).toBe(true);
   });
 
   it('opens and closes the key session with the server', () => {
@@ -219,6 +224,21 @@ describe('KeySession', () => {
       'rejected',
       'fulfilled',
     ]);
+  });
+
+  it('reads whether the sound is muted, in turn with the keys', async () => {
+    const { session, children } = setupSession();
+    const answers = Promise.all([
+      session.isMuted(),
+      session.send([173]),
+      session.isMuted(),
+    ]);
+
+    children[0].stdout.write('UNMUTED\r\nOK\r\nMUTED\r\n');
+
+    expect(await answers).toEqual([false, undefined, true]);
+    children[0].stdin.end();
+    expect(await text(children[0].stdin)).toBe('muted?\n173\nmuted?\n');
   });
 
   it('fails what was pending and opens another process after a crash', async () => {

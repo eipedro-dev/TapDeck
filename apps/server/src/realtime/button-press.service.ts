@@ -10,6 +10,7 @@ import {
 import { ActionDispatcher } from '../actions/action-dispatcher';
 import { ActivityOutbox } from '../activity/activity-outbox';
 import { LayoutService } from '../layout/layout.service';
+import { TogglesService } from './toggles.service';
 
 const DEVICE_LIMIT = 10;
 const DEVICE_WINDOW_MS = 1000;
@@ -37,6 +38,7 @@ export class ButtonPressService {
     private readonly layout: LayoutService,
     private readonly dispatcher: ActionDispatcher,
     private readonly activity: ActivityOutbox,
+    private readonly toggles: TogglesService,
   ) {}
 
   press(deviceId: string, payload: unknown): Promise<ButtonPressResult> {
@@ -66,6 +68,7 @@ export class ButtonPressService {
     if (!button) return refuse('NOT_FOUND');
     if (!this.cooldown.allow(buttonId)) return refuse('RATE_LIMITED');
     const result = await this.dispatcher.dispatch(button.action);
+    if (result.ok) this.toggles.pressed(button);
     this.activity.record(deviceId, button, result);
     return result;
   }

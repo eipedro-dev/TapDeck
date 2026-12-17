@@ -33,6 +33,8 @@ export interface DeckButtonProps {
   height: number;
   iconSize: number;
   disabled: boolean;
+  /** Ligado no PC: som mudo, microfone mutado, gravando... */
+  active: boolean;
   imageSource?: ImageSourcePropType | undefined;
   onPress: (buttonId: string) => void;
 }
@@ -47,6 +49,7 @@ export const DeckButton = memo(function DeckButton({
   height,
   iconSize,
   disabled,
+  active,
   imageSource,
   onPress,
 }: DeckButtonProps) {
@@ -66,6 +69,7 @@ export const DeckButton = memo(function DeckButton({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={button.label}
+        accessibilityState={{ selected: active }}
         disabled={disabled}
         onPressIn={() => {
           pressed.value = withTiming(1, { duration: motion.pressIn });
@@ -88,6 +92,11 @@ export const DeckButton = memo(function DeckButton({
         >
           {button.label}
         </Text>
+        {active && (
+          <View testID="active-ring" style={styles.activeRing}>
+            <View style={styles.activeRingGap} />
+          </View>
+        )}
         <Animated.View style={[styles.pressedBorder, borderStyle]} />
       </Pressable>
     </Animated.View>
@@ -160,6 +169,20 @@ const styles = StyleSheet.create({
   },
   label: { ...typography.buttonLabel, textAlign: 'center' },
   labelOnImage: { position: 'absolute', bottom: space[2] },
+  activeRing: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radius.md,
+    borderWidth: 3,
+    borderColor: colors.brand,
+    pointerEvents: 'none',
+  },
+  // Separa o contorno do fundo: sem isso, o laranja sumiria nos botões com gradiente.
+  activeRingGap: {
+    flex: 1,
+    borderRadius: radius.md - 3,
+    borderWidth: 2,
+    borderColor: colors.bg,
+  },
   pressedBorder: {
     ...StyleSheet.absoluteFill,
     borderRadius: radius.md,

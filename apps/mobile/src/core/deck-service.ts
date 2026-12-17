@@ -42,6 +42,8 @@ export interface DeckService extends Pick<TapdeckApi, 'getLayout' | 'listPcs'> {
 
   getStatus(): ConnectionStatus;
   getIssue(): ConnectionIssue | null;
+  /** O que está ligado no PC, como o som mudo. Vazio sem conexão: ninguém sabe. */
+  getActiveToggles(): readonly string[];
   connect(): void;
   disconnect(): void;
   /** Toque no botão. Resolve com a resposta do PC. */
