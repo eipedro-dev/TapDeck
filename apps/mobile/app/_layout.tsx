@@ -6,6 +6,7 @@ import { useFonts } from 'expo-font';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Appearance } from 'react-native';
 import { cloudUrl } from '../src/core/cloud-url';
 import { DeckProvider, useAccount, useChosenPc } from '../src/core/deck-provider';
 import { SettingsProvider } from '../src/core/settings-provider';
@@ -20,6 +21,8 @@ const deckService =
     : createSocketDeckService(cloudUrl());
 
 void SplashScreen.preventAutoHideAsync();
+// Os avisos do Android, como o de sair da conta, seguem o tema do app, e não o do celular.
+Appearance.setColorScheme('dark');
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
