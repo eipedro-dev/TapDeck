@@ -85,5 +85,5 @@ export function useButtonEdits() {
   // Saiu da tela com algo por salvar: envia já, em vez de perder.
   useEffect(() => () => void flushAll(), [flushAll]);
 
-  return { edits, edit, flush, flushAll, discard };
+  return { edits, edit, flushAll, discard };
 }

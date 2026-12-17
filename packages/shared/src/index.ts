@@ -1,5 +1,8 @@
+export * from './account';
 export * from './actions';
 export * from './api';
+export * from './backup';
+export * from './cloud-links';
 export * from './default-layout';
 export * from './default-library';
 export * from './errors';
@@ -7,4 +10,5 @@ export * from './icon-registry';
 export * from './keys';
 export * from './layout';
 export * from './library';
+export * from './pc-link';
 export * from './protocol';

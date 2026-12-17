@@ -1,12 +1,5 @@
 import { Module } from '@nestjs/common';
-import { AuthModule } from '../auth/auth.module';
-import { ActivityController } from './activity.controller';
-import { ActivityService } from './activity.service';
+import { ActivityOutbox } from './activity-outbox';
 
-@Module({
-  imports: [AuthModule],
-  controllers: [ActivityController],
-  providers: [ActivityService],
-  exports: [ActivityService],
-})
+@Module({ providers: [ActivityOutbox], exports: [ActivityOutbox] })
 export class ActivityModule {}

@@ -1,4 +1,16 @@
 import { z } from 'zod';
+import type {
+  Account,
+  ChangePasswordInput,
+  CreatedInvite,
+  ForgotPasswordInput,
+  Invite,
+  LoginInput,
+  ResetPasswordInput,
+  SignupInput,
+} from './account';
+import type { DeckBackup } from './backup';
+import type { DeviceLogin } from './cloud-links';
 import { ErrorCode } from './errors';
 import {
   ButtonBase,
@@ -10,7 +22,7 @@ import {
   type Page,
 } from './layout';
 import type { CreateLibraryItemInput, LibraryItem, UpdateLibraryItemInput } from './library';
-import { HandshakeAuth, PairingPayload, type ButtonPressResult } from './protocol';
+import type { Pc, PendingPcLink } from './pc-link';
 
 // ---------- DTOs de entrada ----------
 
@@ -49,15 +61,6 @@ export const MoveButtonInput = z.object({
 });
 export type MoveButtonInput = z.infer<typeof MoveButtonInput>;
 
-export const PinInput = z.object({ pin: z.string().regex(/^\d{6,12}$/) });
-export type PinInput = z.infer<typeof PinInput>;
-
-export const ChangePinInput = z.object({
-  currentPin: PinInput.shape.pin,
-  newPin: PinInput.shape.pin,
-});
-export type ChangePinInput = z.infer<typeof ChangePinInput>;
-
 export const RenameDeviceInput = z.object({ name: z.string().trim().min(1).max(64) });
 export type RenameDeviceInput = z.infer<typeof RenameDeviceInput>;
 
@@ -67,22 +70,7 @@ export const ActivityQuery = z.object({
 });
 export type ActivityQuery = z.input<typeof ActivityQuery>;
 
-/** Troca o código do QR por um token. É a única rota aberta a um aparelho não pareado. */
-export const PairingClaimInput = z.object({
-  code: PairingPayload.shape.code,
-  deviceName: z.string().trim().min(1).max(64),
-});
-export type PairingClaimInput = z.infer<typeof PairingClaimInput>;
-
 // ---------- DTOs de saída ----------
-
-export const PairingClaimResult = z.object({
-  deviceId: Id,
-  /** Entregue uma única vez: o servidor guarda só o hash. */
-  token: HandshakeAuth.shape.token,
-  serverName: z.string().min(1).max(64),
-});
-export type PairingClaimResult = z.infer<typeof PairingClaimResult>;
 
 export const DeviceSchema = z.object({
   id: Id,
@@ -93,19 +81,10 @@ export const DeviceSchema = z.object({
 });
 export type Device = z.infer<typeof DeviceSchema>;
 
-export const PairingSessionSchema = z.object({
-  /** URL completa que vai no QR (`tapdeck://pair?...`). */
-  qrPayload: z.string(),
-  host: z.string(),
-  port: z.number().int(),
-  expiresAt: z.number().int(),
-});
-export type PairingSession = z.infer<typeof PairingSessionSchema>;
-
 export const ActivityEntrySchema = z.object({
   id: z.number().int(),
-  /** `null` quando o toque foi um "Testar agora" da web. */
   deviceId: Id.nullable(),
+  /** `null` se o celular não existe mais. */
   deviceName: z.string().nullable(),
   buttonId: Id.nullable(),
   /** Nome do botão na hora do toque: continua legível se ele for renomeado ou excluído. */
@@ -123,36 +102,27 @@ export interface ActivityPage {
   nextCursor: number | null;
 }
 
-export const ServerInfoSchema = z.object({
-  serverName: z.string(),
-  version: z.string(),
-  protocolVersion: z.number().int(),
-  port: z.number().int(),
-  /** Endereço do PC na rede local; `null` se nenhuma rede foi encontrada. */
-  host: z.string().nullable(),
-});
-export type ServerInfo = z.infer<typeof ServerInfoSchema>;
-
-// ---------- Contratos que web/mobile consomem (HTTP real e MockApi implementam) ----------
+// ---------- Contratos que a web e o celular usam ----------
 
 export type Unsubscribe = () => void;
 
-export interface AuthState {
-  /** O PIN de admin já foi definido? */
-  configured: boolean;
-  authenticated: boolean;
-}
-
 export interface TapdeckAuthApi {
-  getState(): Promise<AuthState>;
-  setupPin(input: PinInput): Promise<void>;
-  login(input: PinInput): Promise<void>;
-  changePin(input: ChangePinInput): Promise<void>;
+  /** Recusa com `UNAUTHORIZED` se ninguém entrou. */
+  getAccount(): Promise<Account>;
+  signup(input: SignupInput): Promise<Account>;
+  login(input: LoginInput): Promise<Account>;
   logout(): Promise<void>;
+  /** A resposta é a mesma com ou sem uma conta neste e-mail. */
+  requestPasswordReset(input: ForgotPasswordInput): Promise<void>;
+  resetPassword(input: ResetPasswordInput): Promise<void>;
+  /** `FORBIDDEN`: a senha atual está errada. */
+  changePassword(input: ChangePasswordInput): Promise<void>;
 }
 
+/** O que a web faz com a conta aberta. Tudo vale só para os dados da própria conta. */
 export interface TapdeckApi {
   getLayout(): Promise<Layout>;
+  importDeck(backup: DeckBackup): Promise<Layout>;
   createPage(input: CreatePageInput): Promise<Page>;
   updatePage(id: string, input: UpdatePageInput): Promise<Page>;
   deletePage(id: string): Promise<void>;
@@ -161,8 +131,6 @@ export interface TapdeckApi {
   updateButton(id: string, input: UpdateButtonInput): Promise<Button>;
   moveButton(id: string, input: MoveButtonInput): Promise<Button>;
   deleteButton(id: string): Promise<void>;
-  /** "Testar agora" no editor. */
-  testButton(id: string): Promise<ButtonPressResult>;
   listLibrary(): Promise<readonly LibraryItem[]>;
   createLibraryItem(input: CreateLibraryItemInput): Promise<LibraryItem>;
   updateLibraryItem(key: string, input: UpdateLibraryItemInput): Promise<LibraryItem>;
@@ -171,19 +139,17 @@ export interface TapdeckApi {
   listDevices(): Promise<Device[]>;
   renameDevice(id: string, name: string): Promise<Device>;
   revokeDevice(id: string): Promise<void>;
-  createPairing(): Promise<PairingSession>;
+  /** QR que entra na conta pelo celular. */
+  createDeviceLogin(): Promise<DeviceLogin>;
+  listPcs(): Promise<Pc[]>;
+  renamePc(id: string, name: string): Promise<Pc>;
+  unlinkPc(id: string): Promise<void>;
+  /** Qual PC mostra este código. Não aprova nada. */
+  findPcLink(code: string): Promise<PendingPcLink>;
+  approvePcLink(code: string): Promise<void>;
   listActivity(params?: ActivityQuery): Promise<ActivityPage>;
-  getServerInfo(): Promise<ServerInfo>;
-}
-
-export type ConnectionStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'offline';
-
-export interface TapdeckRealtime {
-  getStatus(): ConnectionStatus;
-  onStatus(listener: (status: ConnectionStatus) => void): Unsubscribe;
-  onLayoutChanged(listener: (revision: number) => void): Unsubscribe;
-  connect(): void;
-  disconnect(): void;
-  /** Toque no botão (device). Resolve com o ack do servidor. */
-  press(buttonId: string): Promise<ButtonPressResult>;
+  /** Convites: só o administrador. */
+  listInvites(): Promise<Invite[]>;
+  createInvite(): Promise<CreatedInvite>;
+  cancelInvite(id: string): Promise<void>;
 }

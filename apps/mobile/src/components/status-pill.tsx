@@ -1,8 +1,8 @@
 import { colors, radius, space } from '@tapdeck/design-tokens';
-import type { ConnectionStatus } from '@tapdeck/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Wifi from 'reicon-react-native/icons/Wifi';
 import WifiOff from 'reicon-react-native/icons/WifiOff';
+import type { ConnectionStatus } from '../core/deck-service';
 import { strings } from '../i18n/pt-br';
 import { typography } from '../theme';
 

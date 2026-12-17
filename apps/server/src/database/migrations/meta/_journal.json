@@ -8,6 +8,20 @@
       "when": 1797397756055,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797450551699,
+      "tag": "0001_accounts_in_the_cloud",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797450552314,
+      "tag": "0002_activity_outbox",
+      "breakpoints": true
     }
   ]
 }

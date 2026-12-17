@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { getRouter } from "@/router";
 import { createFakeServer, type FakeServer } from "./fake-api";
 
-/** Abre a central inteira em uma rota, ligada a um servidor em memória. */
+/** Abre a central inteira em uma rota, ligada a uma nuvem em memória. */
 export async function renderApp(path: string, server: FakeServer = createFakeServer()) {
   const router = getRouter({
     services: server.services,

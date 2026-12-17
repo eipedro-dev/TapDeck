@@ -2,20 +2,20 @@ import type { RealtimeStatus } from "@/api/realtime";
 import { strings } from "@/i18n/pt-br-screens";
 import { Check, RefreshCw } from "@/lib/icons";
 import { cn } from "@/lib/utils";
+import { useCloudStatus } from "@/state/cloud-status";
 import { useDeck } from "@/state/deck-context";
-import { useServerStatus } from "@/state/server-status";
 
 type SaveState = "saved" | "saving" | "offline";
 
-const saveState = (saving: boolean, server: RealtimeStatus): SaveState => {
-  if (server === "offline") return "offline";
+const saveState = (saving: boolean, cloud: RealtimeStatus): SaveState => {
+  if (cloud === "offline") return "offline";
   return saving ? "saving" : "saved";
 };
 
-/** Diz se o que está na tela já foi salvo no PC. */
+/** Diz se o que está na tela já foi salvo na conta. */
 export function SaveBadge() {
   const { saving } = useDeck();
-  const state = saveState(saving, useServerStatus());
+  const state = saveState(saving, useCloudStatus());
   const Icon = state === "saved" ? Check : RefreshCw;
   return (
     <span

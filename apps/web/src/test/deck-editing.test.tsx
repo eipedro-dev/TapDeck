@@ -83,24 +83,6 @@ describe("editing a button", () => {
       }),
     );
   });
-
-  it("saves the pending edit before testing the action", async () => {
-    const { api } = await openDeck();
-    typeName("Navegador");
-    fireEvent.click(screen.getByRole("button", { name: "Testar agora" }));
-    expect(await screen.findByText("“Navegador” funcionou")).toBeInTheDocument();
-    const [saved] = api.updateButton.mock.invocationCallOrder;
-    const [tested] = api.testButton.mock.invocationCallOrder;
-    expect(saved).toBeLessThan(tested!);
-  });
-
-  it("explains why the test failed", async () => {
-    const { api } = await openDeck();
-    api.testButton.mockResolvedValueOnce({ ok: false, errorCode: "ACTION_FAILED", durationMs: 5 });
-    fireEvent.click(screen.getByRole("button", { name: "Testar agora" }));
-    expect(await screen.findByText("“Chrome” não funcionou")).toBeInTheDocument();
-    expect(screen.getByText("O Windows não conseguiu executar a ação.")).toBeInTheDocument();
-  });
 });
 
 describe("the grid", () => {

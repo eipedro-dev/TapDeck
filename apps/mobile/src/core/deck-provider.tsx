@@ -1,4 +1,4 @@
-import type { ConnectionStatus, Layout } from '@tapdeck/shared';
+import type { Layout } from '@tapdeck/shared';
 import {
   createContext,
   useCallback,
@@ -8,7 +8,13 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import type { DeckService } from './deck-service';
+import type {
+  AccountSummary,
+  ChosenPc,
+  ConnectionIssue,
+  ConnectionStatus,
+  DeckService,
+} from './deck-service';
 
 /** O "deck" do app é o `Layout` do contrato: páginas com seus botões. */
 export type Deck = Layout;
@@ -28,12 +34,30 @@ export function useDeckService(): DeckService {
   return service;
 }
 
-export function useConnectionStatus(): ConnectionStatus {
+export function useAccount(): AccountSummary | null {
   const service = useDeckService();
-  return useSyncExternalStore(service.onStatus, service.getStatus);
+  return useSyncExternalStore(service.onChange, service.getAccount);
 }
 
-/** Carrega o deck e recarrega quando o servidor avisa que o layout mudou. */
+export function useChosenPc(): ChosenPc | null {
+  const service = useDeckService();
+  return useSyncExternalStore(service.onChange, service.getPc);
+}
+
+export function useConnectionStatus(): ConnectionStatus {
+  const service = useDeckService();
+  return useSyncExternalStore(service.onChange, service.getStatus);
+}
+
+export function useConnectionIssue(): ConnectionIssue | null {
+  const service = useDeckService();
+  return useSyncExternalStore(service.onChange, service.getIssue);
+}
+
+/**
+ * Mostra logo o último deck guardado, busca o atual no PC e busca de novo quando ele avisa que
+ * algo mudou.
+ */
 export function useDeck(): { state: DeckState; reload: () => void } {
   const service = useDeckService();
   const [state, setState] = useState<DeckState>({ status: 'loading' });
@@ -41,8 +65,26 @@ export function useDeck(): { state: DeckState; reload: () => void } {
 
   useEffect(() => {
     let active = true;
+    void service.getCachedLayout().then((deck) => {
+      if (!active || !deck) return;
+      setState((prev) => (prev.status === 'ready' ? prev : { status: 'ready', deck }));
+    });
+    return () => {
+      active = false;
+    };
+  }, [service]);
+
+  useEffect(() => {
+    let active = true;
     service.getLayout().then(
-      (deck) => active && setState({ status: 'ready', deck }),
+      (deck) =>
+        active &&
+        // A mesma revisão é o mesmo deck: trocar o objeto redesenharia a grade à toa.
+        setState((prev) =>
+          prev.status === 'ready' && prev.deck.revision === deck.revision
+            ? prev
+            : { status: 'ready', deck },
+        ),
       // Falha ao atualizar não apaga o deck que já está na tela.
       () => active && setState((prev) => (prev.status === 'ready' ? prev : { status: 'error' })),
     );

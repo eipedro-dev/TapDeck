@@ -6,18 +6,23 @@ import { useFonts } from 'expo-font';
 import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { DeckProvider } from '../src/core/deck-provider';
+import { Appearance } from 'react-native';
+import { cloudUrl } from '../src/core/cloud-url';
+import { DeckProvider, useAccount, useChosenPc } from '../src/core/deck-provider';
 import { SettingsProvider } from '../src/core/settings-provider';
 import { createSocketDeckService } from '../src/core/socket-deck-service';
 import { createMockDeckService } from '../src/mocks/mock-deck-service';
 
-// Único ponto que escolhe o serviço. Com EXPO_PUBLIC_TAPDECK_MOCK=1, o app roda sem PC.
+// Único ponto que escolhe o serviço. Com EXPO_PUBLIC_TAPDECK_MOCK=1, o app roda sem internet e
+// sem PC.
 const deckService =
   process.env.EXPO_PUBLIC_TAPDECK_MOCK === '1'
     ? createMockDeckService()
-    : createSocketDeckService();
+    : createSocketDeckService(cloudUrl());
 
 void SplashScreen.preventAutoHideAsync();
+// Os avisos do Android, como o de sair da conta, seguem o tema do app, e não o do celular.
+Appearance.setColorScheme('dark');
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -37,14 +42,36 @@ export default function RootLayout() {
     <DeckProvider service={deckService}>
       <SettingsProvider>
         <StatusBar hidden />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            animation: 'fade',
-            contentStyle: { backgroundColor: colors.bg },
-          }}
-        />
+        <AppStack />
       </SettingsProvider>
     </DeckProvider>
+  );
+}
+
+/** O painel exige conta e PC escolhido. Quando um deles some, a tela troca sozinha. */
+function AppStack() {
+  const loggedIn = useAccount() !== null;
+  const pcChosen = useChosenPc() !== null;
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: 'fade',
+        contentStyle: { backgroundColor: colors.bg },
+      }}
+    >
+      <Stack.Protected guard={loggedIn} redirectTo="login">
+        <Stack.Protected guard={pcChosen} redirectTo="computers">
+          <Stack.Screen name="panel" />
+          <Stack.Screen name="settings" />
+        </Stack.Protected>
+        <Stack.Screen name="computers" />
+      </Stack.Protected>
+      <Stack.Protected guard={!loggedIn} redirectTo="computers">
+        <Stack.Screen name="login" />
+        <Stack.Screen name="scan" />
+      </Stack.Protected>
+    </Stack>
   );
 }

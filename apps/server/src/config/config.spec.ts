@@ -10,7 +10,7 @@ describe('loadConfig', () => {
       dataDir: join('C:\\AppData', 'Tapdeck'),
       adapter: 'windows',
       host: undefined,
-      webDir: join(__dirname, '../../../web/dist'),
+      cloudOrigin: 'http://localhost:3800',
     });
     expect(loadConfig(env, 'linux').adapter).toBe('fake');
   });
@@ -21,6 +21,7 @@ describe('loadConfig', () => {
       TAPDECK_DATA_DIR: '/data',
       TAPDECK_ADAPTER: 'fake',
       TAPDECK_HOST: '192.168.0.9',
+      TAPDECK_CLOUD_URL: 'https://tapdeck.example/qualquer',
     };
 
     expect(loadConfig(env, 'win32')).toMatchObject({
@@ -28,6 +29,7 @@ describe('loadConfig', () => {
       dataDir: '/data',
       adapter: 'fake',
       host: '192.168.0.9',
+      cloudOrigin: 'https://tapdeck.example',
     });
   });
 
@@ -36,6 +38,11 @@ describe('loadConfig', () => {
     { TAPDECK_PORT: '70000' },
     { TAPDECK_ADAPTER: 'mac' },
     { TAPDECK_HOST: 'evil.example' },
+    // O token do PC nunca viaja aberto pela internet.
+    { TAPDECK_CLOUD_URL: 'http://tapdeck.example' },
+    { TAPDECK_CLOUD_URL: 'http://192.168.0.9.evil.example' },
+    { TAPDECK_CLOUD_URL: 'ftp://localhost' },
+    { TAPDECK_CLOUD_URL: 'tapdeck.example' },
   ])('rejects %j', (env) => {
     expect(() => loadConfig(env, 'win32')).toThrow('Configuração inválida');
   });

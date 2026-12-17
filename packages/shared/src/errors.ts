@@ -8,7 +8,9 @@ export const ERROR_CODES = [
   'CONFLICT',
   'PAIRING_INVALID',
   'PAIRING_EXPIRED',
-  'DEVICE_REVOKED',
+  // Cadastro recusado, sem dizer se foi o convite ou o e-mail.
+  'SIGNUP_REFUSED',
+  'RESET_LINK_INVALID',
   'ACTION_FAILED',
   'PROTOCOL_MISMATCH',
   'RATE_LIMITED',

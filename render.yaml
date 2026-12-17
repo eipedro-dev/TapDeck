@@ -1,0 +1,40 @@
+# Hospedagem da nuvem (API e web) no Render. O passo a passo está em docs/PUBLICAR.md.
+# Nenhum segredo fica aqui: os marcados com `sync: false` são pedidos na tela do Render.
+services:
+  - type: web
+    name: tapdeck
+    runtime: node
+    plan: free
+    region: virginia # perto do banco, e os dois não mudam depois de criados
+    branch: master
+    autoDeployTrigger: checksPass # só publica o que passou nos testes do GitHub
+    buildFilter:
+      ignoredPaths:
+        - docs/**
+        - apps/mobile/**
+        - apps/server/**
+        - spikes/**
+        - '**/*.md'
+    # O `npx` usa a versão do pnpm declarada no package.json.
+    buildCommand: >-
+      PNPM=$(node -p "require('./package.json').packageManager") &&
+      npx --yes $PNPM install --frozen-lockfile --filter "./packages/*" --filter @tapdeck/web --filter @tapdeck/cloud &&
+      npx --yes $PNPM build:cloud
+    # Aqui, e não nas variáveis: durante a instalação, `production` deixaria de fora o que compila.
+    startCommand: NODE_ENV=production node apps/cloud/dist/main
+    healthCheckPath: /api/health
+    envVars:
+      - key: TAPDECK_CLOUD_JWT_SECRET
+        generateValue: true
+      - key: TAPDECK_CLOUD_PROXY_HOPS # confira com `pnpm check:cloud` depois de publicar
+        value: '2'
+      - key: TAPDECK_CLOUD_DATABASE_URL
+        sync: false
+      - key: TAPDECK_CLOUD_DATABASE_TOKEN
+        sync: false
+      - key: TAPDECK_CLOUD_SETUP_INVITE
+        sync: false
+      - key: TAPDECK_CLOUD_MAIL_URL
+        sync: false
+      - key: TAPDECK_CLOUD_MAIL_SECRET
+        sync: false

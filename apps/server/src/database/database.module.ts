@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { APP_CONFIG, type AppConfig } from '../config/config';
 import { type AppDatabase, DATABASE, openDatabase } from './database';
+import { LinkStore } from './link-store';
 
 @Global()
 @Module({
@@ -15,8 +16,9 @@ import { type AppDatabase, DATABASE, openDatabase } from './database';
       inject: [APP_CONFIG],
       useFactory: ({ dataDir }: AppConfig) => openDatabase(dataDir),
     },
+    LinkStore,
   ],
-  exports: [DATABASE],
+  exports: [DATABASE, LinkStore],
 })
 export class DatabaseModule implements OnApplicationShutdown {
   constructor(@Inject(DATABASE) private readonly db: AppDatabase) {}

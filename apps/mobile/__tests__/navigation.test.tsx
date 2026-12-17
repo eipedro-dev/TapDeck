@@ -15,22 +15,23 @@ afterEach(() => jest.useRealTimers());
 
 const runTimers = () => act(async () => void (await jest.advanceTimersByTimeAsync(3000)));
 
-it('goes from pairing to the panel, and back to pairing after forgetting the computer', async () => {
+it('goes from login to the panel, and back to login after leaving the account', async () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   await renderRouter('./app');
   await runTimers();
-  expect(screen).toHavePathname('/pair');
+  expect(screen).toHavePathname('/login');
 
-  await fireEvent.changeText(screen.getByLabelText('Código de pareamento'), '123');
-  await fireEvent.press(screen.getByText('Conectar'));
-  expect(screen.getByText('Digite os 6 números do código.')).toBeTruthy();
-
-  await fireEvent.changeText(screen.getByLabelText('Código de pareamento'), '000000');
-  await fireEvent.press(screen.getByText('Conectar'));
+  await fireEvent.changeText(screen.getByLabelText('E-mail'), 'ana@example.com');
+  await fireEvent.changeText(screen.getByLabelText('Senha'), 'errada');
+  await fireEvent.press(screen.getByRole('button', { name: 'Entrar' }));
   await runTimers();
-  expect(screen.getByText('Código inválido. Confira e tente de novo.')).toBeTruthy();
+  expect(screen.getByText('E-mail ou senha incorretos.')).toBeTruthy();
 
   await fireEvent.press(screen.getByText('Escanear QR Code'));
+  await runTimers();
+  expect(screen).toHavePathname('/computers');
+
+  await fireEvent.press(screen.getByText('PC-PEDRO'));
   await runTimers();
   expect(screen).toHavePathname('/panel');
   expect(screen.getByText('Conectado')).toBeTruthy();
@@ -39,13 +40,26 @@ it('goes from pairing to the panel, and back to pairing after forgetting the com
 
   await fireEvent.press(screen.getByText('Configurações'));
   expect(screen).toHavePathname('/settings');
+  await fireEvent.press(screen.getByText('Trocar de PC'));
+  await runTimers();
+  expect(screen).toHavePathname('/computers');
+  expect(screen.getByText('Em uso')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Voltar ao painel'));
+  expect(screen).toHavePathname('/panel');
 
-  await fireEvent.press(screen.getByText('Esquecer computador'));
+  await fireEvent.press(screen.getByText('Configurações'));
+  await fireEvent.press(screen.getByText('Sair da conta'));
   const confirm = alert.mock.calls[0]?.[2]?.find((button) => button.style === 'destructive');
   await act(async () => confirm?.onPress?.());
   await runTimers();
 
-  expect(screen).toHavePathname('/pair');
-  expect(screen.getByText('Nenhum computador pareado')).toBeTruthy();
-  expect(screen.queryByText('Voltar ao painel')).toBeNull();
+  expect(screen).toHavePathname('/login');
+});
+
+it('does not open a protected screen before login, even with a link', async () => {
+  await renderRouter('./app', { initialUrl: '/settings' });
+  await runTimers();
+
+  expect(screen).toHavePathname('/login');
+  expect(screen.queryByText('Sair da conta')).toBeNull();
 });

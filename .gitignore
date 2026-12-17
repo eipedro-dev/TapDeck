@@ -11,3 +11,5 @@ coverage/
 .DS_Store
 # dados locais do servidor em desenvolvimento
 apps/server/data/
+# banco local da nuvem em desenvolvimento
+apps/cloud/data/

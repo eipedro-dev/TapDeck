@@ -13,7 +13,7 @@ const VISIBLE = 4;
 const iconOf = (pages: Page[], buttonId: string | null): IconRef | undefined =>
   pages.flatMap((page) => page.buttons).find((button) => button.id === buttonId)?.icon;
 
-/** Os últimos toques, do celular ou do "Testar agora". */
+/** Os últimos toques nos celulares da conta. */
 export function ActivityCard() {
   const { pages } = useDeck();
   const { data = [] } = useActivity();
@@ -57,7 +57,7 @@ function ActivityRow({
   icon: IconRef | undefined;
   last: boolean;
 }) {
-  const origin = entry.deviceName ?? strings.activity.test;
+  const origin = entry.deviceName ?? strings.activity.unknownDevice;
   return (
     <div className="relative flex gap-3 rounded-lg px-2 py-3 transition hover:bg-surface-raised">
       {!last && <span className="absolute bottom-[-4px] left-[23px] top-11 w-px bg-border" />}

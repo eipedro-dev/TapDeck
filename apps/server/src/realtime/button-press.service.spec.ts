@@ -1,10 +1,10 @@
 import {
   createTempDatabase,
+  linkedStore,
   type TempDatabase,
 } from '../../test/temp-database';
 import { ActionDispatcher } from '../actions/action-dispatcher';
-import { ActivityService } from '../activity/activity.service';
-import { LayoutRepository } from '../layout/layout.repository';
+import { ActivityOutbox } from '../activity/activity-outbox';
 import { LayoutService } from '../layout/layout.service';
 import { FakePlatformAdapter } from '../platform/fake-platform-adapter';
 import { ButtonPressService } from './button-press.service';
@@ -23,9 +23,9 @@ afterEach(() => {
 
 const setup = () => {
   const adapter = new FakePlatformAdapter();
-  const activity = new ActivityService(temp.db);
+  const activity = new ActivityOutbox(temp.db);
   const service = new ButtonPressService(
-    new LayoutService(new LayoutRepository(temp.db)),
+    new LayoutService(linkedStore(temp.db)),
     new ActionDispatcher(adapter),
     activity,
   );
@@ -95,25 +95,25 @@ it.each([
   expect(adapter.calls).toEqual([]);
 });
 
-it('records what ran, from the phone and from the web test', async () => {
-  const { activity, adapter, press, service } = setup();
+it('records what ran, without what the action does', async () => {
+  const { activity, adapter, press } = setup();
 
   await press();
   await press(); // ainda no intervalo do botão: não executou, não registra
   jest.advanceTimersByTime(150);
   adapter.mediaKey = () => Promise.reject(new Error('boom'));
-  await service.test(VOLUME_UP);
+  await press();
 
-  expect(activity.list({ limit: 10 }).items).toMatchObject([
-    { deviceId: null, ok: false, errorCode: 'ACTION_FAILED' },
+  expect(activity.next().map(({ entry }) => entry)).toMatchObject([
     { deviceId: 'device', buttonLabel: 'Volume +', ok: true, errorCode: null },
+    { deviceId: 'device', ok: false, errorCode: 'ACTION_FAILED' },
   ]);
+  expect(JSON.stringify(activity.next())).not.toContain('volume_up');
 });
 
 it('still answers the phone when the activity cannot be saved', async () => {
-  const { press, service } = setup();
-  await press('main-9'); // prepara as consultas
-  temp.db.run('DROP TABLE action_logs');
+  const { press } = setup();
+  temp.db.run('DROP TABLE activity_outbox');
 
-  expect(await service.test(VOLUME_UP)).toMatchObject({ ok: true });
+  expect(await press()).toMatchObject({ ok: true });
 });

@@ -1,12 +1,7 @@
 import { DEFAULT_ICON_KEY, type Button as DeckItem } from "@tapdeck/shared";
-import { useState } from "react";
-import { toast } from "sonner";
-import { useServices } from "@/api/services";
 import { Button } from "@/components/ui/button";
-import { ERROR_MESSAGES } from "@/i18n/pt-br";
 import { strings } from "@/i18n/pt-br-screens";
-import { errorMessage } from "@/lib/error-message";
-import { Copy, Play, Trash2 } from "@/lib/icons";
+import { Copy, Trash2 } from "@/lib/icons";
 import { useDeck } from "@/state/deck-context";
 import { ButtonFields } from "./button-fields";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -46,7 +41,9 @@ export function ButtonEditor({ item, onDuplicate, onRemove }: ButtonEditorProps)
             item={item}
             onChange={(updates) => updateDeckItem(item.id, updates)}
           />
-          <TestButton item={item} />
+          <p className="mt-5 text-[10px] leading-relaxed text-muted-foreground/70">
+            {strings.action.tryIt}
+          </p>
           <div className="mt-6 grid grid-cols-2 gap-2 border-t border-border pt-5">
             <Button
               variant="outline"
@@ -88,46 +85,5 @@ export function ButtonEditor({ item, onDuplicate, onRemove }: ButtonEditorProps)
         </div>
       )}
     </aside>
-  );
-}
-
-/** "Testar agora": salva o que falta e pede ao servidor para executar a ação. */
-function TestButton({ item }: { item: DeckItem }) {
-  const { api } = useServices();
-  const { saveDeckItem } = useDeck();
-  const [testing, setTesting] = useState(false);
-
-  const fail = (description: string) =>
-    toast.error(strings.action.testFailed(item.label), { description });
-
-  const test = async () => {
-    setTesting(true);
-    try {
-      if (!(await saveDeckItem(item.id))) return;
-      const result = await api.testButton(item.id);
-      if (result.ok) toast.success(strings.action.testOk(item.label));
-      else fail(ERROR_MESSAGES[result.errorCode ?? "ACTION_FAILED"]);
-    } catch (error) {
-      fail(errorMessage(error));
-    } finally {
-      setTesting(false);
-    }
-  };
-
-  return (
-    <div className="mt-5 space-y-2">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => void test()}
-        disabled={testing}
-        className="w-full border-input bg-transparent"
-      >
-        <Play className="h-3.5 w-3.5 text-primary" /> {strings.action.test}
-      </Button>
-      <p className="text-[10px] leading-relaxed text-muted-foreground/70">
-        {strings.action.testHelp}
-      </p>
-    </div>
   );
 }

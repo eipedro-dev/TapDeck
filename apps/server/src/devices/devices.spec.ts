@@ -1,21 +1,13 @@
-import type { DevicePresence } from '@tapdeck/shared';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { hashSecret } from '@tapdeck/server-common';
+import { PHONE, PHONE_TOKEN, STATE } from '../../test/fake-cloud';
 import {
   createTempDatabase,
+  linkedStore,
+  testConfig,
   type TempDatabase,
 } from '../../test/temp-database';
-import { hashSecret } from '../common/secrets';
-import { DeviceRepository } from './device.repository';
+import { LinkStore } from '../database/link-store';
 import { DevicesService } from './devices.service';
-
-const TOKEN = 't'.repeat(43);
-const LEGACY = {
-  id: 'a10',
-  name: 'Galaxy A10',
-  tokenHash: hashSecret(TOKEN),
-  createdAt: 1,
-};
 
 let temp: TempDatabase;
 beforeEach(() => {
@@ -23,83 +15,44 @@ beforeEach(() => {
 });
 afterEach(() => temp.remove());
 
-const openDevices = () =>
-  new DevicesService(new DeviceRepository(temp.db), {
-    port: 3737,
-    dataDir: temp.dataDir,
-    adapter: 'fake',
-  });
-const legacyFile = () => join(temp.dataDir, 'devices.json');
+it('only knows the phones that the cloud listed for this account', () => {
+  const devices = new DevicesService(linkedStore(temp.db));
 
-it('never stores the token', () => {
-  const { token } = openDevices().register('A10');
-
-  expect(JSON.stringify(new DeviceRepository(temp.db).list())).not.toContain(
-    token,
-  );
+  expect(devices.authenticate(PHONE_TOKEN)).toEqual(PHONE);
+  expect(devices.authenticate('x'.repeat(43))).toBeUndefined();
+  expect(devices.authenticate(PHONE.tokenHash)).toBeUndefined();
 });
 
-it('renames and revokes, and a revoked device stays out after a restart', () => {
-  const devices = openDevices();
-  const revoked: string[] = [];
-  devices.revoked.subscribe((id) => revoked.push(id));
-  const { id, token } = devices.register('A10');
+it('accepts nobody before being linked', () => {
+  const devices = new DevicesService(new LinkStore(temp.db, testConfig()));
 
-  expect(devices.rename(id, 'Sala').name).toBe('Sala');
-  devices.revoke(id);
-
-  expect(revoked).toEqual([id]);
-  expect(devices.list()).toEqual([]);
-  expect(openDevices().authenticate(token)).toBeUndefined();
-  expect(() => devices.rename(id, 'X')).toThrow(
-    expect.objectContaining({ code: 'NOT_FOUND' }) as Error,
-  );
+  expect(devices.authenticate(PHONE_TOKEN)).toBeUndefined();
+  expect(devices.isAuthorized(PHONE)).toBe(false);
 });
 
-it('stays online while any connection of the device is open', () => {
-  const devices = openDevices();
-  const { id } = devices.register('A10');
-  const events: DevicePresence[] = [];
-  devices.presence.subscribe((event) => events.push(event));
+it('stops trusting a phone that left or that changed its token', () => {
+  const store = linkedStore(temp.db);
+  const devices = new DevicesService(store);
+  expect(devices.isAuthorized(PHONE)).toBe(true);
+
+  const renewed = { ...PHONE, tokenHash: hashSecret('another') };
+  store.saveState({ ...STATE, devices: [renewed] });
+  expect(devices.isAuthorized(PHONE)).toBe(false);
+
+  store.saveState({ ...STATE, devices: [] });
+  expect(devices.isAuthorized(renewed)).toBe(false);
+});
+
+it('tells which phones are connected', () => {
+  const devices = new DevicesService(linkedStore(temp.db));
+  const seen: string[][] = [];
+  devices.presenceChanged.subscribe(() => seen.push(devices.connectedIds()));
 
   // Na troca de rede, a conexão nova chega antes de a antiga cair.
-  devices.connected(id);
-  devices.connected(id);
-  devices.disconnected(id);
-  expect(devices.list()[0]?.online).toBe(true);
-  devices.disconnected(id);
+  devices.connected('a10');
+  devices.connected('a10');
+  devices.disconnected('a10');
+  devices.disconnected('a10');
 
-  expect(events.map(({ online }) => online)).toEqual([true, true, true, false]);
-  expect(devices.list()[0]).toMatchObject({
-    online: false,
-    lastSeenAt: expect.any(Number) as number,
-  });
-});
-
-describe('devices.json, from before the database', () => {
-  it('is imported once and kept under another name', () => {
-    const content = JSON.stringify([LEGACY]);
-    writeFileSync(legacyFile(), content);
-
-    const devices = openDevices();
-
-    expect(devices.authenticate(TOKEN)?.name).toBe('Galaxy A10');
-    expect(existsSync(legacyFile())).toBe(false);
-    expect(readFileSync(`${legacyFile()}.importado`, 'utf8')).toBe(content);
-  });
-
-  it('does not bring a revoked device back if the file reappears', () => {
-    writeFileSync(legacyFile(), JSON.stringify([LEGACY]));
-    openDevices().revoke(LEGACY.id);
-    writeFileSync(legacyFile(), JSON.stringify([LEGACY]));
-
-    expect(openDevices().authenticate(TOKEN)).toBeUndefined();
-  });
-
-  it('stops the start when corrupted, without touching the file', () => {
-    writeFileSync(legacyFile(), '{ broken');
-
-    expect(openDevices).toThrow('está corrompido');
-    expect(readFileSync(legacyFile(), 'utf8')).toBe('{ broken');
-  });
+  expect(seen).toEqual([['a10'], ['a10'], ['a10'], []]);
 });

@@ -1,7 +1,6 @@
 import { Redirect } from 'expo-router';
-import { useDeckService } from '../src/core/deck-provider';
 
+/** Sem conta ou sem PC escolhido, o `_layout` desvia do painel para a tela certa. */
 export default function Index() {
-  const paired = useDeckService().getServerName() !== null;
-  return <Redirect href={paired ? '/panel' : '/pair'} />;
+  return <Redirect href="/panel" />;
 }

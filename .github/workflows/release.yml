@@ -1,0 +1,81 @@
+name: Release
+
+# Uma tag como v1.2.3 gera o APK e o programa do PC e publica os dois no Releases.
+# O passo a passo está em docs/PUBLICAR.md.
+# A única action de fora do GitHub está presa a um commit: uma tag poderia mudar de conteúdo.
+on:
+  push:
+    tags: ['v*.*.*']
+
+# Cada parte pede só o que usa. Publicar exige escrever, e só a última faz isso.
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TAPDECK_VERSION: ${{ github.ref_name }}
+      TAPDECK_CLOUD_URL: ${{ vars.TAPDECK_CLOUD_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+      - run: node scripts/build-apk.mjs
+      # Só este passo enxerga a chave.
+      - run: node scripts/sign-apk.mjs
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: dist/tapdeck.apk
+          if-no-files-found: error
+
+  pc:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      TAPDECK_VERSION: ${{ github.ref_name }}
+      TAPDECK_CLOUD_URL: ${{ vars.TAPDECK_CLOUD_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:packages
+      - run: pnpm --filter @tapdeck/server build
+      - run: node scripts/build-pc-zip.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc
+          path: dist/tapdeck-pc.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [apk, pc]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" tapdeck.apk tapdeck-pc.zip --title "Tapdeck $GITHUB_REF_NAME" --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

@@ -1,6 +1,17 @@
-import type { Button, ButtonPressResult, ConnectionStatus, Page } from '@tapdeck/shared';
+import type { Button, ButtonPressResult, Layout, LoginInput, Page, Pc } from '@tapdeck/shared';
 import { fireEvent, screen } from '@testing-library/react-native';
-import type { DeckService } from '../src/core/deck-service';
+import { Stack } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+import type { ComponentType, ReactNode } from 'react';
+import { DeckProvider } from '../src/core/deck-provider';
+import type {
+  AccountSummary,
+  ChosenPc,
+  ConnectionIssue,
+  ConnectionStatus,
+  DeckService,
+} from '../src/core/deck-service';
+import { SettingsProvider } from '../src/core/settings-provider';
 
 export const makeButton = (over: Partial<Button> = {}): Button => ({
   id: 'mute',
@@ -32,15 +43,29 @@ export const makePage = (cols: number, rows: number, over: Partial<Page> = {}): 
   ...over,
 });
 
-/** Serviço controlado pelo teste, sem timers. */
+export const makePc = (over: Partial<Pc> = {}): Pc => ({
+  id: 'pc-1',
+  name: 'PC-TESTE',
+  online: true,
+  host: '192.168.0.9',
+  port: 3737,
+  version: '0.2.0',
+  createdAt: 0,
+  lastSeenAt: 0,
+  ...over,
+});
+
+/** Serviço controlado pelo teste, sem timers. Começa com a conta aberta e um PC escolhido. */
 export function makeService(initial: ConnectionStatus, pages: Page[] = [makePage(4, 3)]) {
   let status = initial;
-  const listeners = new Set<(status: ConnectionStatus) => void>();
-  const layoutListeners = new Set<(revision: number) => void>();
+  let pc: ChosenPc | null = { id: 'pc-1', name: 'PC-TESTE' };
+  let account: AccountSummary | null = { name: 'Ana', email: 'ana@example.com' };
+  const listeners = new Set<() => void>();
+  const layoutListeners = new Set<() => void>();
+  const notify = () => listeners.forEach((listener) => listener());
   const service = {
     demo: false,
-    getStatus: () => status,
-    onStatus: (listener) => {
+    onChange: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
@@ -48,6 +73,22 @@ export function makeService(initial: ConnectionStatus, pages: Page[] = [makePage
       layoutListeners.add(listener);
       return () => layoutListeners.delete(listener);
     },
+    getAccount: () => account,
+    login: jest.fn(async (_input: LoginInput) => {}),
+    loginWithQr: jest.fn(async (_content: string) => {}),
+    logout: jest.fn(() => {
+      account = null;
+      pc = null;
+      notify();
+    }),
+    listPcs: jest.fn(async (): Promise<Pc[]> => [makePc()]),
+    getPc: () => pc,
+    choosePc: jest.fn(({ id, name }: Pc) => {
+      pc = { id, name };
+      notify();
+    }),
+    getStatus: () => status,
+    getIssue: jest.fn((): ConnectionIssue | null => null),
     connect: jest.fn(),
     disconnect: jest.fn(),
     press: jest.fn(async (_buttonId: string): Promise<ButtonPressResult> => ({
@@ -55,21 +96,46 @@ export function makeService(initial: ConnectionStatus, pages: Page[] = [makePage
       durationMs: 1,
     })),
     getLayout: jest.fn(async () => ({ revision: 1, pages })),
-    getServerName: () => 'PC-TESTE',
-    pair: jest.fn(async (_code: string) => {}),
-    forget: jest.fn(),
+    getCachedLayout: jest.fn(async (): Promise<Layout | null> => null),
     getImageSource: jest.fn(() => 1),
   } satisfies DeckService;
   const setStatus = (next: ConnectionStatus) => {
     status = next;
-    listeners.forEach((listener) => listener(next));
+    notify();
   };
-  /** Como quando a web salva uma mudança: o servidor avisa e o app busca o layout novo. */
+  const setPc = (next: ChosenPc | null) => {
+    pc = next;
+    notify();
+  };
+  const setAccount = (next: AccountSummary | null) => {
+    account = next;
+    notify();
+  };
+  /** Como quando a web salva uma mudança: o PC avisa e o app busca o layout novo. */
   const changeLayout = (changed: Page[]) => {
     service.getLayout.mockResolvedValue({ revision: 2, pages: changed });
-    layoutListeners.forEach((listener) => listener(2));
+    layoutListeners.forEach((listener) => listener());
   };
-  return { service, setStatus, changeLayout };
+  return { service, setStatus, setPc, setAccount, changeLayout };
+}
+
+/** Abre as telas com um serviço controlado, dentro de um `Stack`, como no app. */
+export async function renderScreens(
+  service: DeckService,
+  screens: Record<string, ComponentType>,
+  initialUrl: string,
+) {
+  await renderRouter(
+    { _layout: () => <Stack />, ...screens },
+    {
+      initialUrl,
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <DeckProvider service={service}>
+          <SettingsProvider>{children}</SettingsProvider>
+        </DeckProvider>
+      ),
+    },
+  );
 }
 
 /** O Jest não calcula layout: informa o tamanho do A10 em paisagem para a grade aparecer. */

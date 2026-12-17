@@ -9,82 +9,148 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as BibliotecaRouteImport } from './routes/biblioteca'
-import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
-import { Route as DeckRouteImport } from './routes/deck'
-import { Route as DispositivosRouteImport } from './routes/dispositivos'
-import { Route as PaginasRouteImport } from './routes/paginas'
-import { Route as PersonalizadosRouteImport } from './routes/personalizados'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as BaixarRouteImport } from './routes/baixar'
+import { Route as CadastroRouteImport } from './routes/cadastro'
+import { Route as EntrarRouteImport } from './routes/entrar'
+import { Route as NovaSenhaRouteImport } from './routes/nova-senha'
+import { Route as RecuperarRouteImport } from './routes/recuperar'
+import { Route as VincularRouteImport } from './routes/vincular'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppBibliotecaRouteImport } from './routes/_app/biblioteca'
+import { Route as AppConfiguracoesRouteImport } from './routes/_app/configuracoes'
+import { Route as AppDeckRouteImport } from './routes/_app/deck'
+import { Route as AppDispositivosRouteImport } from './routes/_app/dispositivos'
+import { Route as AppPaginasRouteImport } from './routes/_app/paginas'
+import { Route as AppPersonalizadosRouteImport } from './routes/_app/personalizados'
 
-const IndexRoute = IndexRouteImport.update({
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BaixarRoute = BaixarRouteImport.update({
+  id: '/baixar',
+  path: '/baixar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CadastroRoute = CadastroRouteImport.update({
+  id: '/cadastro',
+  path: '/cadastro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EntrarRoute = EntrarRouteImport.update({
+  id: '/entrar',
+  path: '/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NovaSenhaRoute = NovaSenhaRouteImport.update({
+  id: '/nova-senha',
+  path: '/nova-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RecuperarRoute = RecuperarRouteImport.update({
+  id: '/recuperar',
+  path: '/recuperar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VincularRoute = VincularRouteImport.update({
+  id: '/vincular',
+  path: '/vincular',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const BibliotecaRoute = BibliotecaRouteImport.update({
+const AppBibliotecaRoute = AppBibliotecaRouteImport.update({
   id: '/biblioteca',
   path: '/biblioteca',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
+const AppConfiguracoesRoute = AppConfiguracoesRouteImport.update({
   id: '/configuracoes',
   path: '/configuracoes',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const DeckRoute = DeckRouteImport.update({
+const AppDeckRoute = AppDeckRouteImport.update({
   id: '/deck',
   path: '/deck',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const DispositivosRoute = DispositivosRouteImport.update({
+const AppDispositivosRoute = AppDispositivosRouteImport.update({
   id: '/dispositivos',
   path: '/dispositivos',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const PaginasRoute = PaginasRouteImport.update({
+const AppPaginasRoute = AppPaginasRouteImport.update({
   id: '/paginas',
   path: '/paginas',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const PersonalizadosRoute = PersonalizadosRouteImport.update({
+const AppPersonalizadosRoute = AppPersonalizadosRouteImport.update({
   id: '/personalizados',
   path: '/personalizados',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/biblioteca': typeof BibliotecaRoute
-  '/configuracoes': typeof ConfiguracoesRoute
-  '/deck': typeof DeckRoute
-  '/dispositivos': typeof DispositivosRoute
-  '/paginas': typeof PaginasRoute
-  '/personalizados': typeof PersonalizadosRoute
+  '/': typeof AppIndexRoute
+  '/baixar': typeof BaixarRoute
+  '/cadastro': typeof CadastroRoute
+  '/entrar': typeof EntrarRoute
+  '/nova-senha': typeof NovaSenhaRoute
+  '/recuperar': typeof RecuperarRoute
+  '/vincular': typeof VincularRoute
+  '/biblioteca': typeof AppBibliotecaRoute
+  '/configuracoes': typeof AppConfiguracoesRoute
+  '/deck': typeof AppDeckRoute
+  '/dispositivos': typeof AppDispositivosRoute
+  '/paginas': typeof AppPaginasRoute
+  '/personalizados': typeof AppPersonalizadosRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/biblioteca': typeof BibliotecaRoute
-  '/configuracoes': typeof ConfiguracoesRoute
-  '/deck': typeof DeckRoute
-  '/dispositivos': typeof DispositivosRoute
-  '/paginas': typeof PaginasRoute
-  '/personalizados': typeof PersonalizadosRoute
+  '/baixar': typeof BaixarRoute
+  '/cadastro': typeof CadastroRoute
+  '/entrar': typeof EntrarRoute
+  '/nova-senha': typeof NovaSenhaRoute
+  '/recuperar': typeof RecuperarRoute
+  '/vincular': typeof VincularRoute
+  '/biblioteca': typeof AppBibliotecaRoute
+  '/configuracoes': typeof AppConfiguracoesRoute
+  '/deck': typeof AppDeckRoute
+  '/dispositivos': typeof AppDispositivosRoute
+  '/paginas': typeof AppPaginasRoute
+  '/personalizados': typeof AppPersonalizadosRoute
+  '/': typeof AppIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/biblioteca': typeof BibliotecaRoute
-  '/configuracoes': typeof ConfiguracoesRoute
-  '/deck': typeof DeckRoute
-  '/dispositivos': typeof DispositivosRoute
-  '/paginas': typeof PaginasRoute
-  '/personalizados': typeof PersonalizadosRoute
+  '/_app': typeof AppRouteWithChildren
+  '/baixar': typeof BaixarRoute
+  '/cadastro': typeof CadastroRoute
+  '/entrar': typeof EntrarRoute
+  '/nova-senha': typeof NovaSenhaRoute
+  '/recuperar': typeof RecuperarRoute
+  '/vincular': typeof VincularRoute
+  '/_app/biblioteca': typeof AppBibliotecaRoute
+  '/_app/configuracoes': typeof AppConfiguracoesRoute
+  '/_app/deck': typeof AppDeckRoute
+  '/_app/dispositivos': typeof AppDispositivosRoute
+  '/_app/paginas': typeof AppPaginasRoute
+  '/_app/personalizados': typeof AppPersonalizadosRoute
+  '/_app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/baixar'
+    | '/cadastro'
+    | '/entrar'
+    | '/nova-senha'
+    | '/recuperar'
+    | '/vincular'
     | '/biblioteca'
     | '/configuracoes'
     | '/deck'
@@ -93,96 +159,180 @@ export interface FileRouteTypes {
     | '/personalizados'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
+    | '/baixar'
+    | '/cadastro'
+    | '/entrar'
+    | '/nova-senha'
+    | '/recuperar'
+    | '/vincular'
     | '/biblioteca'
     | '/configuracoes'
     | '/deck'
     | '/dispositivos'
     | '/paginas'
     | '/personalizados'
+    | '/'
   id:
     | '__root__'
-    | '/'
-    | '/biblioteca'
-    | '/configuracoes'
-    | '/deck'
-    | '/dispositivos'
-    | '/paginas'
-    | '/personalizados'
+    | '/_app'
+    | '/baixar'
+    | '/cadastro'
+    | '/entrar'
+    | '/nova-senha'
+    | '/recuperar'
+    | '/vincular'
+    | '/_app/biblioteca'
+    | '/_app/configuracoes'
+    | '/_app/deck'
+    | '/_app/dispositivos'
+    | '/_app/paginas'
+    | '/_app/personalizados'
+    | '/_app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  BibliotecaRoute: typeof BibliotecaRoute
-  ConfiguracoesRoute: typeof ConfiguracoesRoute
-  DeckRoute: typeof DeckRoute
-  DispositivosRoute: typeof DispositivosRoute
-  PaginasRoute: typeof PaginasRoute
-  PersonalizadosRoute: typeof PersonalizadosRoute
+  AppRoute: typeof AppRouteWithChildren
+  BaixarRoute: typeof BaixarRoute
+  CadastroRoute: typeof CadastroRoute
+  EntrarRoute: typeof EntrarRoute
+  NovaSenhaRoute: typeof NovaSenhaRoute
+  RecuperarRoute: typeof RecuperarRoute
+  VincularRoute: typeof VincularRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/baixar': {
+      id: '/baixar'
+      path: '/baixar'
+      fullPath: '/baixar'
+      preLoaderRoute: typeof BaixarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cadastro': {
+      id: '/cadastro'
+      path: '/cadastro'
+      fullPath: '/cadastro'
+      preLoaderRoute: typeof CadastroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/entrar': {
+      id: '/entrar'
+      path: '/entrar'
+      fullPath: '/entrar'
+      preLoaderRoute: typeof EntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nova-senha': {
+      id: '/nova-senha'
+      path: '/nova-senha'
+      fullPath: '/nova-senha'
+      preLoaderRoute: typeof NovaSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/recuperar': {
+      id: '/recuperar'
+      path: '/recuperar'
+      fullPath: '/recuperar'
+      preLoaderRoute: typeof RecuperarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vincular': {
+      id: '/vincular'
+      path: '/vincular'
+      fullPath: '/vincular'
+      preLoaderRoute: typeof VincularRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/biblioteca': {
-      id: '/biblioteca'
+    '/_app/biblioteca': {
+      id: '/_app/biblioteca'
       path: '/biblioteca'
       fullPath: '/biblioteca'
-      preLoaderRoute: typeof BibliotecaRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppBibliotecaRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/configuracoes': {
-      id: '/configuracoes'
+    '/_app/configuracoes': {
+      id: '/_app/configuracoes'
       path: '/configuracoes'
       fullPath: '/configuracoes'
-      preLoaderRoute: typeof ConfiguracoesRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppConfiguracoesRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/deck': {
-      id: '/deck'
+    '/_app/deck': {
+      id: '/_app/deck'
       path: '/deck'
       fullPath: '/deck'
-      preLoaderRoute: typeof DeckRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppDeckRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/dispositivos': {
-      id: '/dispositivos'
+    '/_app/dispositivos': {
+      id: '/_app/dispositivos'
       path: '/dispositivos'
       fullPath: '/dispositivos'
-      preLoaderRoute: typeof DispositivosRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppDispositivosRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/paginas': {
-      id: '/paginas'
+    '/_app/paginas': {
+      id: '/_app/paginas'
       path: '/paginas'
       fullPath: '/paginas'
-      preLoaderRoute: typeof PaginasRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppPaginasRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/personalizados': {
-      id: '/personalizados'
+    '/_app/personalizados': {
+      id: '/_app/personalizados'
       path: '/personalizados'
       fullPath: '/personalizados'
-      preLoaderRoute: typeof PersonalizadosRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppPersonalizadosRouteImport
+      parentRoute: typeof AppRoute
     }
   }
 }
 
+interface AppRouteChildren {
+  AppBibliotecaRoute: typeof AppBibliotecaRoute
+  AppConfiguracoesRoute: typeof AppConfiguracoesRoute
+  AppDeckRoute: typeof AppDeckRoute
+  AppDispositivosRoute: typeof AppDispositivosRoute
+  AppPaginasRoute: typeof AppPaginasRoute
+  AppPersonalizadosRoute: typeof AppPersonalizadosRoute
+  AppIndexRoute: typeof AppIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppBibliotecaRoute: AppBibliotecaRoute,
+  AppConfiguracoesRoute: AppConfiguracoesRoute,
+  AppDeckRoute: AppDeckRoute,
+  AppDispositivosRoute: AppDispositivosRoute,
+  AppPaginasRoute: AppPaginasRoute,
+  AppPersonalizadosRoute: AppPersonalizadosRoute,
+  AppIndexRoute: AppIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  BibliotecaRoute: BibliotecaRoute,
-  ConfiguracoesRoute: ConfiguracoesRoute,
-  DeckRoute: DeckRoute,
-  DispositivosRoute: DispositivosRoute,
-  PaginasRoute: PaginasRoute,
-  PersonalizadosRoute: PersonalizadosRoute,
+  AppRoute: AppRouteWithChildren,
+  BaixarRoute: BaixarRoute,
+  CadastroRoute: CadastroRoute,
+  EntrarRoute: EntrarRoute,
+  NovaSenhaRoute: NovaSenhaRoute,
+  RecuperarRoute: RecuperarRoute,
+  VincularRoute: VincularRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

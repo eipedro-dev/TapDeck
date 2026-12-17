@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { RateLimiter } from '@tapdeck/server-common';
 import {
   BUTTON_COOLDOWN_MS,
   ButtonPressPayload,
@@ -7,20 +8,19 @@ import {
   REQUEST_ID_TTL_MS,
 } from '@tapdeck/shared';
 import { ActionDispatcher } from '../actions/action-dispatcher';
-import { ActivityService } from '../activity/activity.service';
-import { RateLimiter } from '../common/rate-limiter';
+import { ActivityOutbox } from '../activity/activity-outbox';
 import { LayoutService } from '../layout/layout.service';
 
 const DEVICE_LIMIT = 10;
 const DEVICE_WINDOW_MS = 1000;
 
-const refuse = (errorCode: ErrorCode): ButtonPressResult => ({
+export const refuse = (errorCode: ErrorCode): ButtonPressResult => ({
   ok: false,
   errorCode,
   durationMs: 0,
 });
 
-/** Regras do toque: o cliente só diz qual botão; a ação sai do layout do servidor. */
+/** Regras do toque: o cliente só diz qual botão; a ação sai da cópia do deck neste PC. */
 @Injectable()
 export class ButtonPressService {
   private readonly deviceLimiter = new RateLimiter(
@@ -36,7 +36,7 @@ export class ButtonPressService {
   constructor(
     private readonly layout: LayoutService,
     private readonly dispatcher: ActionDispatcher,
-    private readonly activity: ActivityService,
+    private readonly activity: ActivityOutbox,
   ) {}
 
   press(deviceId: string, payload: unknown): Promise<ButtonPressResult> {
@@ -58,13 +58,8 @@ export class ButtonPressService {
     return result;
   }
 
-  /** "Testar agora" da central web. */
-  test(buttonId: string): Promise<ButtonPressResult> {
-    return this.execute(null, buttonId);
-  }
-
   private async execute(
-    deviceId: string | null,
+    deviceId: string,
     buttonId: string,
   ): Promise<ButtonPressResult> {
     const button = this.layout.findButton(buttonId);

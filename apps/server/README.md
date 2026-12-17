@@ -1,56 +1,65 @@
 # @tapdeck/server
 
-Servidor local do Tapdeck (NestJS). Roda no Windows, guarda o deck, entrega a central web, pareia o celular por QR Code e executa a ação de cada botão. Arquitetura e regras: [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) e [`docs/RULES.md`](../../docs/RULES.md).
+O programa do PC (NestJS). Roda no Windows, vincula o PC a uma conta, guarda uma cópia do deck e executa a ação de cada botão quando um celular da mesma conta toca. Arquitetura e regras: [`docs/ARCHITECTURE.md`](../../docs/ARCHITECTURE.md) e [`docs/RULES.md`](../../docs/RULES.md).
+
+**Só o celular manda executar, e só pela rede local.** A nuvem avisa que há novidade, sem dados, e o programa busca a cópia nova. Ele ignora qualquer outro evento.
 
 ## Como rodar
 
-Na raiz do repositório:
+Na raiz do repositório, com a nuvem rodando em outra janela (`pnpm start:cloud`):
 
 ```powershell
 pnpm start:server
 ```
 
-A central web abre em `http://localhost:3737`; no primeiro acesso, ela pede para criar o PIN. O QR Code aparece nela e também no terminal. Cada um vale por 2 minutos e para um aparelho só; **Enter** no terminal gera outro.
+Na primeira vez, ele mostra um código e abre a web. Confira o código, aceite, e o PC está vinculado. **Enter** gera outro código se o primeiro vencer. Depois disso, ele conecta sozinho e continua funcionando com a nuvem fora do ar, com a última cópia.
 
-Para desenvolver com recarga automática, use `pnpm dev:server` e `pnpm dev:web`.
+Para desenvolver com recarga automática, use `pnpm dev:cloud`, `pnpm dev:web` e `pnpm dev:server`.
 
-**Esqueceu o PIN?** Pare o servidor e rode `pnpm reset:pin`. O deck e os aparelhos continuam como estão.
-
-Rode no Windows nativo e na sua sessão de usuário. No WSL ou como serviço, o servidor não controla a área de trabalho.
+Rode no Windows nativo e na sua sessão de usuário. No WSL ou como serviço, ele não controla a área de trabalho.
 
 ## Configuração
 
-Todas as variáveis são opcionais.
+Todas as variáveis são opcionais. O modelo está em [`.env.example`](.env.example).
 
-| Variável           | Padrão                                           | Para quê                                                            |
-| ------------------ | ------------------------------------------------ | ------------------------------------------------------------------- |
-| `TAPDECK_PORT`     | `3737`                                           | Porta HTTP e WebSocket.                                             |
-| `TAPDECK_HOST`     | detectado                                        | IP que vai no QR, se o PC tiver mais de uma rede.                   |
-| `TAPDECK_DATA_DIR` | `%APPDATA%\Tapdeck`                              | Pasta dos dados.                                                    |
-| `TAPDECK_ADAPTER`  | `windows` no Windows, `fake` nos outros sistemas | `fake` registra as ações sem executar nada: serve para desenvolver. |
+| Variável            | Padrão                                           | Para quê                                                            |
+| ------------------- | ------------------------------------------------ | ------------------------------------------------------------------- |
+| `TAPDECK_CLOUD_URL` | `http://localhost:3800`                          | Endereço da nuvem. Fora da rede local, só com HTTPS.                |
+| `TAPDECK_PORT`      | `3737`                                           | Porta HTTP e WebSocket.                                             |
+| `TAPDECK_HOST`      | detectado                                        | IP que o celular usa, se o PC tiver mais de uma rede.               |
+| `TAPDECK_DATA_DIR`  | `%APPDATA%\Tapdeck`                              | Pasta dos dados.                                                    |
+| `TAPDECK_ADAPTER`   | `windows` no Windows, `fake` nos outros sistemas | `fake` registra as ações sem executar nada: serve para desenvolver. |
 
-## Rotas e eventos
+## O que ele atende
 
-| Contrato                  | Acesso                             | O que faz                                                                                                     |
-| ------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `GET /api/health`         | rede local                         | Diz se o servidor está no ar.                                                                                 |
-| `POST /api/pairing/claim` | rede local, limitado               | Troca o código do QR por um token.                                                                            |
-| `GET /api/layout`         | token do aparelho ou sessão da web | Páginas e botões.                                                                                             |
-| Socket.IO `/device`       | token do aparelho                  | `server:hello`, `layout:changed` e `button:press` com ack.                                                    |
-| Socket.IO `/admin`        | sessão da web                      | `layout:changed`, `device:presence` e `activity:new`.                                                         |
-| Demais rotas              | sessão da web                      | Páginas, botões, biblioteca, aparelhos e atividade. Lista em [ARCHITECTURE §5.3](../../docs/ARCHITECTURE.md). |
+Só a rede local. Pedidos de fora dela, ou vindos de uma página de outro site, são recusados.
 
-Pedidos de IP fora da rede local, ou vindos de uma página de outro site, são recusados.
+| Contrato            | Acesso                    | O que faz                                                  |
+| ------------------- | ------------------------- | ---------------------------------------------------------- |
+| `GET /api/health`   | rede local                | Diz se o programa está no ar.                              |
+| `GET /api/layout`   | token do celular da conta | Páginas e botões.                                          |
+| Socket.IO `/device` | token do celular da conta | `server:hello`, `layout:changed` e `button:press` com ack. |
 
-## Banco de dados
+## O que ele pede à nuvem
 
-SQLite com Drizzle, no arquivo `tapdeck.db` da pasta de dados. O schema está em `src/database/schema.ts`. Depois de mudá-lo, gere a migration; o servidor a aplica ao iniciar:
+| Pedido                  | Para quê                                                                   |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `POST /api/pcs/link`    | Pedir o código do vínculo e, com `/claim`, o token deste PC.               |
+| `GET /api/pc/state`     | Copiar o deck e os celulares autorizados (só o hash do token de cada um).  |
+| `POST /api/pc/activity` | Contar os toques, sem o conteúdo da ação.                                  |
+| Socket.IO `/pc`         | Receber `sync:changed`; informar o endereço na rede e quem está conectado. |
+
+## Dados no PC
+
+SQLite com Drizzle, no arquivo `tapdeck.db` da pasta de dados: o token deste PC, a cópia do deck e os toques que a nuvem ainda não recebeu. Desvincular apaga os três.
+
+Quem usava a versão com PIN tem o banco antigo guardado em `tapdeck.db.antes-das-contas`. Para levar aquele deck para a conta, exporte o backup na versão antiga e importe na web.
+
+O schema está em `src/database/schema.ts`. Depois de mudá-lo, gere a migration; o programa a aplica ao abrir:
 
 ```powershell
 pnpm --filter @tapdeck/server db:generate
 ```
-
-Na primeira vez, os aparelhos do antigo `devices.json` são importados e o arquivo vira `devices.json.importado`.
 
 ## Testes
 
@@ -59,9 +68,9 @@ pnpm --filter @tapdeck/server test
 pnpm --filter @tapdeck/server test:cov
 ```
 
-Os testes ficam ao lado do código (`*.spec.ts`). Os fluxos completos estão em `test/`: o do celular em `device-flow.spec.ts` e o da web em `admin-flow.spec.ts`. Cada teste usa um banco temporário, e nenhum aciona o Windows de verdade.
+Os testes ficam ao lado do código (`*.spec.ts`). Os fluxos completos estão em `test/`: o do celular em `device-flow.spec.ts` e o da nuvem em `cloud-flow.spec.ts`, com uma nuvem falsa que segue os mesmos contratos. Cada teste usa um banco temporário, e nenhum aciona o Windows de verdade.
 
 ## Limitações atuais
 
-- Ainda não dá para enviar imagens próprias para os botões (T2.5).
 - Teclas não chegam a janelas abertas como administrador (ver [ADR-009](../../docs/adr/0009-teclas-no-windows.md)).
+- Um celular removido da conta continua aceito enquanto o PC estiver sem internet, porque a notícia ainda não chegou.

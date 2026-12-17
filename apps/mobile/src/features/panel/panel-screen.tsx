@@ -1,5 +1,5 @@
 import { colors, space } from '@tapdeck/design-tokens';
-import { Redirect, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, Vibration, View } from 'react-native';
 import Settings2 from 'reicon-react-native/icons/Settings2';
@@ -7,7 +7,12 @@ import { AppButton } from '../../components/app-button';
 import { FooterLink } from '../../components/footer-link';
 import { Screen } from '../../components/screen';
 import { StatusPill } from '../../components/status-pill';
-import { useConnectionStatus, useDeck, useDeckService } from '../../core/deck-provider';
+import {
+  useChosenPc,
+  useConnectionStatus,
+  useDeck,
+  useDeckService,
+} from '../../core/deck-provider';
 import { useSettings } from '../../core/settings-provider';
 import { strings } from '../../i18n/pt-br';
 import { typography } from '../../theme';
@@ -26,6 +31,7 @@ export function PanelScreen() {
   const router = useRouter();
   const service = useDeckService();
   const status = useConnectionStatus();
+  const pc = useChosenPc();
   const { state, reload } = useDeck();
   const { vibration, showStatus } = useSettings().settings;
   const [pageIndex, setPageIndex] = useState(0);
@@ -48,9 +54,6 @@ export function PanelScreen() {
     [service, vibration],
   );
 
-  // Computador esquecido ou token recusado pelo servidor.
-  if (service.getServerName() === null) return <Redirect href="/pair" />;
-
   const message = pressFailed ? strings.panel.pressError : strings.panel.ready;
 
   return (
@@ -61,8 +64,8 @@ export function PanelScreen() {
         (showStatus || !connected) && (
           <StatusPill
             status={status}
-            serverName={service.getServerName()}
-            onPress={() => router.push('/pair')}
+            serverName={pc?.name ?? null}
+            onPress={() => router.push('/computers')}
           />
         )
       }

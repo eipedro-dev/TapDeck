@@ -1,111 +1,141 @@
 import {
-  DEFAULT_LAYOUT,
   EVENTS,
   LayoutSchema,
-  NAMESPACES,
   PROTOCOL_VERSION,
   ServerHello,
 } from '@tapdeck/shared';
 import { rmSync } from 'node:fs';
 import request from 'supertest';
+import {
+  type FakeCloud,
+  PHONE,
+  PHONE_TOKEN,
+  STATE,
+  startFakeCloud,
+} from './fake-cloud';
 import { createTempDir } from './temp-database';
 import {
   nextEvent,
   outcomeOf,
   startServer,
   type TestServer,
+  until,
 } from './test-server';
 
-// O caminho inteiro do celular.
+// O caminho do celular, com o PC já vinculado à conta dele.
+
+const OTHER_ACCOUNT_TOKEN = 'other-account-'.padEnd(43, 'y');
 
 let dataDir: string;
+let cloud: FakeCloud;
 let server: TestServer;
 
 beforeEach(async () => {
   dataDir = createTempDir();
-  server = await startServer(dataDir);
+  cloud = await startFakeCloud();
+  cloud.approved = true;
+  server = await startServer(dataDir, cloud.origin);
+  server.links.start();
+  await until(() => server.store.state !== null);
 });
 afterEach(async () => {
   await server.stop();
+  await cloud.stop();
   rmSync(dataDir, { recursive: true, force: true });
 });
 
-const claim = (body: object) =>
-  request(server.url).post('/api/pairing/claim').send(body);
-const connect = (auth: object) => server.connect(NAMESPACES.device, { auth });
+const getLayout = (token: string) =>
+  request(server.url).get('/api/layout').auth(token, { type: 'bearer' });
+const press = (socket: ReturnType<TestServer['connectPhone']>, id: string) =>
+  socket.timeout(2000).emitWithAck(EVENTS.buttonPress, {
+    requestId: `request-${id}`,
+    buttonId: id,
+  }) as Promise<unknown>;
 
-it('pairs, loads the layout, connects and runs a button', async () => {
-  const { token } = await server.pair();
+it('loads the deck, connects and runs a button', async () => {
+  const { body } = await getLayout(PHONE_TOKEN).expect(200);
+  expect(LayoutSchema.parse(body)).toEqual(STATE.layout);
 
-  const layout = await request(server.url)
-    .get('/api/layout')
-    .set('Authorization', `Bearer ${token}`)
-    .expect(200);
-  expect(LayoutSchema.parse(layout.body).pages).toHaveLength(
-    DEFAULT_LAYOUT.pages.length,
-  );
+  const socket = server.connectPhone();
+  const hello = ServerHello.parse(await nextEvent(socket, EVENTS.serverHello));
+  expect(hello).toMatchObject({ pcId: 'pc-1', serverName: 'PC da sala' });
+  server.adapter.calls.length = 0;
 
-  const socket = connect({ token, protocolVersion: PROTOCOL_VERSION });
-  const hello = await nextEvent(socket, EVENTS.serverHello);
-  expect(ServerHello.parse(hello).revision).toBe(DEFAULT_LAYOUT.revision);
+  expect(await press(socket, 'main-10')).toMatchObject({ ok: true });
 
-  const ack: unknown = await socket
-    .timeout(2000)
-    .emitWithAck(EVENTS.buttonPress, {
-      requestId: 'request-1',
-      buttonId: 'main-10',
-    });
-
-  expect(ack).toMatchObject({ ok: true });
   expect(server.adapter.calls).toEqual([['mediaKey', 'volume_up']]);
+  await until(() => cloud.activity.length === 1);
+  expect(cloud.activity[0]).toMatchObject({
+    deviceId: PHONE.id,
+    buttonLabel: 'Volume +',
+    ok: true,
+    errorCode: null,
+  });
 });
 
-it('refuses a socket without a valid token or with another protocol', async () => {
-  const { token } = await server.pair();
+it('refuses a phone of another account, an unknown one and an old app', async () => {
   const protocolVersion = PROTOCOL_VERSION;
+  const tryWith = (auth: object) => outcomeOf(server.connectPhone(auth));
 
-  expect(await outcomeOf(connect({}))).toBe('UNAUTHORIZED');
-  expect(
-    await outcomeOf(connect({ token: 'x'.repeat(43), protocolVersion })),
-  ).toBe('UNAUTHORIZED');
-  expect(await outcomeOf(connect({ token, protocolVersion: 999 }))).toBe(
+  expect(await tryWith({ token: OTHER_ACCOUNT_TOKEN, protocolVersion })).toBe(
+    'UNAUTHORIZED',
+  );
+  expect(await tryWith({})).toBe('UNAUTHORIZED');
+  expect(await tryWith({ token: PHONE_TOKEN, protocolVersion: 1 })).toBe(
     'PROTOCOL_MISMATCH',
   );
-});
+  // O hash que fica guardado não serve de token.
+  expect(await tryWith({ token: PHONE.tokenHash, protocolVersion })).toBe(
+    'UNAUTHORIZED',
+  );
 
-it('refuses the layout without a valid token', async () => {
+  await getLayout(OTHER_ACCOUNT_TOKEN).expect(401);
   const { body } = await request(server.url).get('/api/layout').expect(401);
   expect(body).toMatchObject({ code: 'UNAUTHORIZED' });
-
-  await request(server.url)
-    .get('/api/layout')
-    .set('Authorization', `Bearer ${'x'.repeat(43)}`)
-    .expect(401);
 });
 
-it('answers errors with a stable code', async () => {
-  const invalid = await claim({ code: 'short', deviceName: 'A10' }).expect(400);
-  expect(invalid.body).toMatchObject({ code: 'VALIDATION_ERROR' });
+it('shows the new deck to the phone as soon as it changes on the web', async () => {
+  const socket = server.connectPhone();
+  await outcomeOf(socket);
+  const changed = nextEvent(socket, EVENTS.layoutChanged);
 
-  const wrong = await claim({ code: 'x'.repeat(22), deviceName: 'A10' });
-  expect(wrong.body).toMatchObject({ code: 'PAIRING_INVALID' });
+  cloud.change({ layout: { revision: 9, pages: [] } });
 
-  const missing = await request(server.url).get('/api/nope').expect(404);
-  expect(missing.body).toMatchObject({ code: 'NOT_FOUND' });
+  expect(await changed).toEqual({ revision: 9 });
+  expect((await getLayout(PHONE_TOKEN)).body).toEqual({
+    revision: 9,
+    pages: [],
+  });
+});
 
+it('drops a phone removed from the account at once', async () => {
+  const socket = server.connectPhone();
+  await outcomeOf(socket);
+  await until(() => cloud.devices.at(-1)?.[0] === PHONE.id);
+  const dropped = nextEvent(socket, 'disconnect');
+
+  cloud.change({ devices: [] });
+
+  await dropped;
+  expect(await outcomeOf(server.connectPhone())).toBe('UNAUTHORIZED');
+  await until(() => cloud.devices.at(-1)?.length === 0);
+});
+
+it('drops a phone that signed in again and changed its token', async () => {
+  const socket = server.connectPhone();
+  await outcomeOf(socket);
+  const dropped = nextEvent(socket, 'disconnect');
+
+  cloud.change({ devices: [{ ...PHONE, tokenHash: 'a'.repeat(64) }] });
+
+  await dropped;
+});
+
+it('answers only what the phone needs', async () => {
   await request(server.url).get('/api/health').expect(200, { ok: true });
-});
-
-it('limits pairing attempts', async () => {
-  const codes: number[] = [];
-  for (let attempt = 0; attempt < 11; attempt += 1) {
-    const { status } = await claim({
-      code: 'x'.repeat(22),
-      deviceName: 'A10',
-    });
-    codes.push(status);
+  for (const path of ['/', '/api/devices', '/api/auth/state', '/api/pages']) {
+    await request(server.url).get(path).expect(404);
   }
-
-  expect(codes.at(-2)).toBe(400);
-  expect(codes.at(-1)).toBe(429);
+  const { body } = await request(server.url).post('/api/layout').expect(404);
+  expect(body).toMatchObject({ code: 'NOT_FOUND' });
 });
