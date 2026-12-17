@@ -1,19 +1,24 @@
 import { Logger } from '@nestjs/common';
 import type { PlatformAdapter } from './platform-adapter';
 
+type Command = Exclude<keyof PlatformAdapter, 'isMuted'>;
 type Call = {
-  [M in keyof PlatformAdapter]: [M, ...Parameters<PlatformAdapter[M]>];
-}[keyof PlatformAdapter];
+  [M in Command]: [M, ...Parameters<PlatformAdapter[M]>];
+}[Command];
 
 /** Só registra as chamadas: usado nos testes e para desenvolver sem acionar o PC. */
 export class FakePlatformAdapter implements PlatformAdapter {
   private readonly logger = new Logger(FakePlatformAdapter.name);
   readonly calls: Call[] = [];
+  muted = false;
 
   pressKeys: PlatformAdapter['pressKeys'] = (keys) =>
     this.record('pressKeys', keys);
-  mediaKey: PlatformAdapter['mediaKey'] = (command) =>
-    this.record('mediaKey', command);
+  mediaKey: PlatformAdapter['mediaKey'] = (command) => {
+    if (command === 'mute') this.muted = !this.muted;
+    return this.record('mediaKey', command);
+  };
+  isMuted: PlatformAdapter['isMuted'] = () => Promise.resolve(this.muted);
   lock: PlatformAdapter['lock'] = () => this.record('lock');
   sleep: PlatformAdapter['sleep'] = () => this.record('sleep');
   openApp: PlatformAdapter['openApp'] = (target) =>

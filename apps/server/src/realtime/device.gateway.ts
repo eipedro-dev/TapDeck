@@ -19,12 +19,14 @@ import {
   NAMESPACES,
   PROTOCOL_VERSION,
   type ServerHello,
+  type TogglesChanged,
 } from '@tapdeck/shared';
 import type { DefaultEventsMap, Namespace, Socket } from 'socket.io';
 import { LinkStore } from '../database/link-store';
 import { DevicesService } from '../devices/devices.service';
 import { LayoutService } from '../layout/layout.service';
 import { ButtonPressService, refuse } from './button-press.service';
+import { TogglesService } from './toggles.service';
 
 type DeviceSocket = Socket<
   DefaultEventsMap,
@@ -45,6 +47,7 @@ export class DeviceGateway
     private readonly devices: DevicesService,
     private readonly layout: LayoutService,
     private readonly presses: ButtonPressService,
+    private readonly toggles: TogglesService,
   ) {}
 
   /** Recusa antes de conectar: sem token válido, nenhum evento chega a ser ouvido. */
@@ -62,11 +65,15 @@ export class DeviceGateway
     });
     this.revision = this.layout.get().revision;
     this.store.changed.subscribe(() => this.applyCopy(namespace));
+    this.toggles.changed.subscribe(() =>
+      namespace.emit(EVENTS.togglesChanged, this.activeToggles()),
+    );
   }
 
   handleConnection(socket: DeviceSocket): void {
     const { id, name } = socket.data.device;
     this.devices.connected(id);
+    this.toggles.phoneConnected();
     const { state } = this.store;
     if (!state) return;
     const hello: ServerHello = {
@@ -76,12 +83,14 @@ export class DeviceGateway
       revision: state.layout.revision,
     };
     socket.emit(EVENTS.serverHello, hello);
+    socket.emit(EVENTS.togglesChanged, this.activeToggles());
     this.logger.log(`Conectado: ${name}`);
   }
 
   handleDisconnect(socket: DeviceSocket): void {
     const { id, name } = socket.data.device;
     this.devices.disconnected(id);
+    this.toggles.phoneDisconnected();
     this.logger.log(`Desconectado: ${name}`);
   }
 
@@ -98,6 +107,10 @@ export class DeviceGateway
       return Promise.resolve(refuse('UNAUTHORIZED'));
     }
     return this.presses.press(device.id, payload);
+  }
+
+  private activeToggles(): TogglesChanged {
+    return { active: this.toggles.list() };
   }
 
   /** A cópia mudou: cai quem não é mais da conta, e os outros sabem do deck novo. */

@@ -8,6 +8,7 @@ import { ActivityOutbox } from '../activity/activity-outbox';
 import { LayoutService } from '../layout/layout.service';
 import { FakePlatformAdapter } from '../platform/fake-platform-adapter';
 import { ButtonPressService } from './button-press.service';
+import { TogglesService } from './toggles.service';
 
 const VOLUME_UP = 'main-10';
 
@@ -24,15 +25,17 @@ afterEach(() => {
 const setup = () => {
   const adapter = new FakePlatformAdapter();
   const activity = new ActivityOutbox(temp.db);
+  const toggles = new TogglesService(adapter);
   const service = new ButtonPressService(
     new LayoutService(linkedStore(temp.db)),
     new ActionDispatcher(adapter),
     activity,
+    toggles,
   );
   let request = 0;
   const press = (buttonId = VOLUME_UP, requestId = `request-${++request}`) =>
     service.press('device', { requestId, buttonId });
-  return { activity, adapter, service, press };
+  return { activity, adapter, service, press, toggles };
 };
 
 it('runs the action saved for the button, ignoring anything else sent', async () => {
@@ -109,6 +112,18 @@ it('records what ran, without what the action does', async () => {
     { deviceId: 'device', ok: false, errorCode: 'ACTION_FAILED' },
   ]);
   expect(JSON.stringify(activity.next())).not.toContain('volume_up');
+});
+
+it('changes the state of a toggle only when the action ran', async () => {
+  const { adapter, press, toggles } = setup();
+  const pressed = jest.spyOn(toggles, 'pressed');
+
+  await press('main-11');
+  jest.advanceTimersByTime(150);
+  adapter.mediaKey = () => Promise.reject(new Error('boom'));
+  await press('main-11');
+
+  expect(pressed).toHaveBeenCalledTimes(1);
 });
 
 it('still answers the phone when the activity cannot be saved', async () => {

@@ -63,6 +63,20 @@ it('sends the button id and vibrates when pressed', async () => {
   expect(vibrate).toHaveBeenCalledTimes(1);
 });
 
+it('outlines the button while the computer says it is on', async () => {
+  const { setActiveToggles } = await renderPanel(
+    makeService('connected', [makePage(4, 3, { buttons: [makeButton()] })]),
+  );
+  await layoutPager();
+  expect(screen.queryByTestId('active-ring')).toBeNull();
+
+  await act(async () => setActiveToggles(['sound']));
+  expect(screen.getByTestId('active-ring')).toBeTruthy();
+
+  await act(async () => setActiveToggles([]));
+  expect(screen.queryByTestId('active-ring')).toBeNull();
+});
+
 it('does not vibrate when the setting is off', async () => {
   const { service } = await renderPanel(makeService('connected'));
   await layoutPager();

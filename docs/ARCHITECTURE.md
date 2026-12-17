@@ -219,6 +219,7 @@ Escuta na porta 3737, só para a rede local: `GET /api/health`, `GET /api/layout
 |---|---|---|
 | `server:hello` | PC → celular | `{ pcId, serverName, protocolVersion, revision }`. O celular confere se chegou ao PC certo. |
 | `layout:changed` | PC → celular | `{ revision }` (o celular busca `GET /api/layout`) |
+| `toggles:changed` | PC → celular | `{ active }`: o que está ligado. O mudo é lido do Windows a cada segundo, enquanto há celular conectado; os atalhos (OBS, Discord, gravação) são contados a cada toque e começam desligados quando o programa abre |
 | `button:press` | celular → PC | `{ requestId, buttonId }`, com **ack** `{ ok, errorCode?, durationMs }` |
 
 Regras: `requestId` repetido em 10 s é ignorado; intervalo mínimo por botão (~150 ms); limite de pedidos por celular; versão incompatível é recusada com `PROTOCOL_MISMATCH`.
@@ -259,6 +260,7 @@ Mapeamento no Windows:
 
 | Ação | Técnica |
 |---|---|
+| Som mudo (só leitura) | Core Audio (`IAudioEndpointVolume::GetMute`), na mesma sessão do PowerShell que injeta as teclas. |
 | Teclas de mídia e volume | Injeção das teclas virtuais `VK_VOLUME_UP/DOWN/MUTE`, `VK_MEDIA_PLAY_PAUSE/NEXT_TRACK/PREV_TRACK/STOP`. |
 | Atalhos (hotkey) | Injeção de teclado (ver ADR-009). |
 | Bloquear | `rundll32.exe user32.dll,LockWorkStation` |

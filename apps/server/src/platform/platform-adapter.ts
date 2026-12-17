@@ -4,6 +4,8 @@ import type { AppTarget, KeyName, MediaCommand } from '@tapdeck/shared';
 export interface PlatformAdapter {
   pressKeys(keys: KeyName[]): Promise<void>;
   mediaKey(command: MediaCommand): Promise<void>;
+  /** O som do sistema está mudo? */
+  isMuted(): Promise<boolean>;
   lock(): Promise<void>;
   sleep(): Promise<void>;
   openApp(target: AppTarget): Promise<void>;

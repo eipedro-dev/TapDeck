@@ -73,6 +73,22 @@ it('loads the deck, connects and runs a button', async () => {
   });
 });
 
+it('tells every phone what is on, also the ones that connect later', async () => {
+  const socket = server.connectPhone();
+  expect(await nextEvent(socket, EVENTS.togglesChanged)).toEqual({
+    active: [],
+  });
+  const changed = nextEvent(socket, EVENTS.togglesChanged);
+
+  await press(socket, 'main-11');
+
+  expect(await changed).toEqual({ active: ['sound'] });
+  const later = server.connectPhone();
+  expect(await nextEvent(later, EVENTS.togglesChanged)).toEqual({
+    active: ['sound'],
+  });
+});
+
 it('refuses a phone of another account, an unknown one and an old app', async () => {
   const protocolVersion = PROTOCOL_VERSION;
   const tryWith = (auth: object) => outcomeOf(server.connectPhone(auth));

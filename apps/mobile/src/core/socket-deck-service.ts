@@ -6,6 +6,7 @@ import {
   NAMESPACES,
   PROTOCOL_VERSION,
   ServerHello,
+  TogglesChanged,
 } from '@tapdeck/shared';
 import { AppState } from 'react-native';
 import { io, type Socket } from 'socket.io-client';
@@ -23,6 +24,8 @@ const RECONNECT_DELAY_MAX_MS = 10_000;
 const FAILURES_UNTIL_OFFLINE = 3;
 /** A cada tantas falhas, pergunta à nuvem de novo onde o PC está. */
 const FAILURES_PER_LOOKUP = 6;
+
+const NO_TOGGLES: readonly string[] = [];
 
 const addressOf = ({ host, port }: SavedPc) => `http://${host}:${port}`;
 
@@ -47,6 +50,7 @@ export function createSocketDeckService(cloudBaseUrl: string): DeckService {
   let failures = 0;
   let loadedRevision: number | null = null;
   let presses = 0;
+  let activeToggles = NO_TOGGLES;
 
   const setStatus = (next: ConnectionStatus) => {
     if (status === next) return;
@@ -59,6 +63,7 @@ export function createSocketDeckService(cloudBaseUrl: string): DeckService {
     socket?.removeAllListeners();
     socket?.disconnect();
     socket = null;
+    activeToggles = NO_TOGGLES;
   };
 
   const selectPc = (next: SavedPc | null) => {
@@ -137,6 +142,7 @@ export function createSocketDeckService(cloudBaseUrl: string): DeckService {
     next.on('disconnect', (reason) => {
       // Só acontece quando o próprio app larga o PC errado, abaixo.
       if (reason === 'io client disconnect') return;
+      activeToggles = NO_TOGGLES;
       setStatus('reconnecting');
       if (!next.active) next.connect();
     });
@@ -155,6 +161,12 @@ export function createSocketDeckService(cloudBaseUrl: string): DeckService {
     });
     next.on(EVENTS.layoutChanged, (data: unknown) => {
       if (LayoutChanged.safeParse(data).success) notifyLayout();
+    });
+    next.on(EVENTS.togglesChanged, (data: unknown) => {
+      const toggles = TogglesChanged.safeParse(data);
+      if (!toggles.success) return;
+      activeToggles = toggles.data.active;
+      notify();
     });
   }
 
@@ -198,6 +210,7 @@ export function createSocketDeckService(cloudBaseUrl: string): DeckService {
 
     getStatus: () => status,
     getIssue: () => issue,
+    getActiveToggles: () => activeToggles,
     connect: connectNow,
     disconnect: () => {
       close();

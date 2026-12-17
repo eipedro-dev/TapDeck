@@ -8,6 +8,7 @@ import { FooterLink } from '../../components/footer-link';
 import { Screen } from '../../components/screen';
 import { StatusPill } from '../../components/status-pill';
 import {
+  useActiveToggles,
   useChosenPc,
   useConnectionStatus,
   useDeck,
@@ -32,6 +33,7 @@ export function PanelScreen() {
   const service = useDeckService();
   const status = useConnectionStatus();
   const pc = useChosenPc();
+  const activeToggles = useActiveToggles();
   const { state, reload } = useDeck();
   const { vibration, showStatus } = useSettings().settings;
   const [pageIndex, setPageIndex] = useState(0);
@@ -89,6 +91,7 @@ export function PanelScreen() {
         <DeckPager
           pages={pages}
           disabled={!connected}
+          activeToggles={activeToggles}
           getImageSource={service.getImageSource}
           onPressButton={handlePress}
           onPageChange={setPageIndex}

@@ -61,3 +61,14 @@ it('does not connect after leaving the account', async () => {
   expect(service.getAccount()).toBeNull();
   expect(service.getPc()).toBeNull();
 });
+
+it('turns the mute on and off', async () => {
+  const service = await enterAndChoose();
+  await jest.runAllTimersAsync();
+
+  await settle(service.press('main-11'));
+  expect(service.getActiveToggles()).toEqual(['sound']);
+  await settle(service.press('main-11'));
+  await settle(service.press('main-10'));
+  expect(service.getActiveToggles()).toEqual([]);
+});

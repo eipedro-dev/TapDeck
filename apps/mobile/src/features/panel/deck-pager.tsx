@@ -5,7 +5,7 @@ import { DeckPage, type DeckPageProps } from './deck-page';
 
 interface DeckPagerProps extends Pick<
   DeckPageProps,
-  'disabled' | 'getImageSource' | 'onPressButton'
+  'disabled' | 'activeToggles' | 'getImageSource' | 'onPressButton'
 > {
   pages: Page[];
   onPageChange: (index: number) => void;
@@ -27,7 +27,7 @@ export function DeckPager({ pages, onPageChange, ...pageProps }: DeckPagerProps)
         <FlatList
           testID="deck-pages"
           data={pages}
-          extraData={pageProps.disabled}
+          extraData={pageProps}
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}

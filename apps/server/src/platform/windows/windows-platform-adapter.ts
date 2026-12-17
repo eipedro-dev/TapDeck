@@ -30,7 +30,7 @@ export class WindowsPlatformAdapter
   constructor(
     private readonly keys: Pick<
       KeySession,
-      'start' | 'send' | 'stop'
+      'start' | 'send' | 'isMuted' | 'stop'
     > = new KeySession(),
     private readonly launch: typeof launchProgram = launchProgram,
     private readonly find: (value: string) => Promise<string> = findApp,
@@ -51,6 +51,10 @@ export class WindowsPlatformAdapter
 
   mediaKey(command: MediaCommand): Promise<void> {
     return this.keys.send([MEDIA_KEYS[command]]);
+  }
+
+  isMuted(): Promise<boolean> {
+    return this.keys.isMuted();
   }
 
   lock(): Promise<void> {
