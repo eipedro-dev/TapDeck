@@ -1,11 +1,20 @@
-import type { CSSProperties, DragEvent } from "react";
+import type { Button } from "@tapdeck/shared";
+import type { DragEvent } from "react";
+import {
+  buttonBackground,
+  isCustomButton,
+  LABEL_COLORS,
+  resolveLabelColor,
+} from "@/lib/appearance";
+import { actionDetail, actionTypeLabel } from "@/lib/deck";
 import { Plus } from "@/lib/icons";
-import { LABEL_COLORS, resolveLabelColor, type DeckItem } from "@/lib/deck-data";
 import { cn } from "@/lib/utils";
 import { DeckIcon } from "./deck-icon";
 
+type DeckButtonItem = Omit<Button, "id" | "pageId" | "row" | "col">;
+
 interface DeckButtonProps {
-  item: DeckItem;
+  item: DeckButtonItem;
   selected?: boolean;
   compact?: boolean;
   className?: string;
@@ -25,17 +34,15 @@ export function DeckButton({
   onClick,
   ...dragProps
 }: DeckButtonProps) {
-  const style: CSSProperties = {
-    background: item.gradient ? "var(--gradient-system)" : item.color,
-  };
   const labelColor = resolveLabelColor(item);
+  const action = `${actionTypeLabel(item.action.type)}, ${actionDetail(item.action)}`;
   return (
     <button
       type="button"
-      aria-label={`${item.name}: ${item.description}`}
+      aria-label={`${item.label}: ${action}`}
       aria-pressed={selected}
       onClick={onClick}
-      style={style}
+      style={{ background: buttonBackground(item) }}
       className={cn(
         "group/deck-button relative flex min-w-0 cursor-pointer flex-col items-start justify-between overflow-hidden rounded-xl border border-border/70 p-3 text-left text-foreground transition duration-200 hover:-translate-y-0.5 hover:border-muted-foreground/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
         selected &&
@@ -47,7 +54,7 @@ export function DeckButton({
     >
       <span className="absolute inset-0 bg-background/5 opacity-0 transition group-hover/deck-button:opacity-100" />
       <DeckIcon
-        item={item}
+        icon={item.icon}
         className={cn("relative h-7 w-7 text-foreground", compact && "h-5 w-5")}
       />
       <span
@@ -58,9 +65,9 @@ export function DeckButton({
           compact && "text-[9px]",
         )}
       >
-        {item.name}
+        {item.label}
       </span>
-      {item.custom && (
+      {isCustomButton(item) && (
         <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-primary" />
       )}
     </button>
@@ -80,7 +87,7 @@ export function EmptySlot({ index, onClick, ...dragProps }: EmptySlotProps) {
       type="button"
       aria-label={`Adicionar botão na posição ${index + 1}`}
       onClick={onClick}
-      className="group flex min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-input bg-background/35 p-2 text-muted-foreground transition hover:border-primary/60 hover:bg-orange-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="group flex h-full w-full min-w-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-input bg-background/35 p-2 text-muted-foreground transition hover:border-primary/60 hover:bg-orange-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       {...dragProps}
     >
       <Plus className="h-5 w-5 transition-transform group-hover:rotate-90" />

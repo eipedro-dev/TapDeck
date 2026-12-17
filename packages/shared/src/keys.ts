@@ -85,6 +85,8 @@ export const KEY_NAMES = [
   'Left',
   'Right',
   'PrintScreen',
+  // pontuação
+  'Period',
 ] as const;
 
 export type KeyNameValue = (typeof KEY_NAMES)[number];

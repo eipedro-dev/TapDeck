@@ -1,18 +1,16 @@
-/**
- * Logotipos de softwares e jogos usados pelos botões da biblioteca.
- * Os arquivos ficam em `public/assets/icons/<grupo>/<slug>.<svg|webp>`.
- */
-export type BrandGroup = "apps" | "games";
+import type { BrandIconKey } from "@tapdeck/shared";
 
+/**
+ * Logotipos dos botões. Os arquivos ficam em `public/assets/icons/<grupo>/<chave>.<svg|webp>` e
+ * são a fonte também do celular: trocou algum? Reinicie o `pnpm dev:mobile`.
+ */
 export interface BrandIcon {
-  group: BrandGroup;
+  group: "apps" | "games";
   /** Formato do arquivo. Sem valor, é SVG. */
   format?: "webp";
-  /** `true` enquanto o arquivo ainda não existe: o botão usa um ícone genérico. */
-  pending?: true;
 }
 
-export const BRAND_ICONS: Record<string, BrandIcon> = {
+export const BRAND_ICONS: Record<BrandIconKey, BrandIcon> = {
   googlechrome: { group: "apps", format: "webp" },
   spotify: { group: "apps" },
   notion: { group: "apps" },
@@ -34,14 +32,8 @@ export const BRAND_ICONS: Record<string, BrandIcon> = {
   valorant: { group: "games", format: "webp" },
 };
 
-export function isKnownBrand(brand: string | undefined): brand is string {
-  return !!brand && Object.hasOwn(BRAND_ICONS, brand);
-}
-
-/** Caminho público do logotipo, ou `undefined` se a marca não existe ou ainda não tem arquivo. */
-export function brandIconSrc(brand: string | undefined): string | undefined {
-  if (!isKnownBrand(brand)) return undefined;
-  const info = BRAND_ICONS[brand]!;
-  if (info.pending) return undefined;
-  return `/assets/icons/${info.group}/${brand}.${info.format ?? "svg"}`;
+/** Caminho público do logotipo. */
+export function brandIconSrc(key: BrandIconKey): string {
+  const { group, format = "svg" } = BRAND_ICONS[key];
+  return `/assets/icons/${group}/${key}.${format}`;
 }

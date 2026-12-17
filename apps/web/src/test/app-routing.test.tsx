@@ -1,35 +1,18 @@
-import { QueryClient } from "@tanstack/react-query";
-import {
-  createMemoryHistory,
-  createRouter,
-  rootRouteId,
-  RouterProvider,
-} from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
+import { rootRouteId } from "@tanstack/react-router";
+import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { getRouter } from "@/router";
+import { createFakeServer } from "./fake-api";
+import { renderApp } from "./render-app";
 
-import { routeTree } from "@/routeTree.gen";
-
-// Match routes without running loaders or rendering: loaders may need a server or
-// network the test run lacks, and jsdom never loads the stylesheets React waits on.
 describe("App routing", () => {
   it("matches a page for / instead of falling back to not found", () => {
-    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
-
-    const matches = router.matchRoutes("/");
-
-    expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+    const router = getRouter({ services: createFakeServer().services });
+    expect(router.matchRoutes("/").at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
   it("provides a visible navigation link that opens settings", async () => {
-    const router = createRouter({
-      routeTree,
-      history: createMemoryHistory({ initialEntries: ["/"] }),
-      context: { queryClient: new QueryClient() },
-    });
-    await router.load();
-
-    render(<RouterProvider router={router} />);
+    const { router } = await renderApp("/");
 
     const settingsLink = await screen.findByRole("link", { name: "Configurações" });
     expect(settingsLink).toHaveAttribute("href", "/configuracoes");
@@ -38,5 +21,10 @@ describe("App routing", () => {
     expect(
       await screen.findByRole("heading", { name: "Do seu jeito, sem complicação" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the not found page inside the app", async () => {
+    await renderApp("/nao-existe");
+    expect(await screen.findByText("Esta página saiu do Deck.")).toBeInTheDocument();
   });
 });

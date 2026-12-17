@@ -1,23 +1,13 @@
+import type { Page } from "@tapdeck/shared";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Copy, Layers3, Pencil, Plus, Trash2 } from "@/lib/icons";
 import { useDeck } from "@/state/deck-context";
-import type { DeckPage } from "@/lib/deck-data";
+import { ConfirmDialog } from "@/components/tapdeck/confirm-dialog";
+import { PageGrid } from "@/components/tapdeck/page-grid";
 import { PageHeader } from "@/components/tapdeck/page-header";
-import { DeckButton } from "@/components/tapdeck/deck-button";
 import { PageNameDialog } from "@/components/tapdeck/page-name-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/paginas")({
@@ -43,7 +33,7 @@ export const Route = createFileRoute("/paginas")({
 function PagesPage() {
   const {
     pages,
-    activePageId,
+    activePage,
     setActivePageId,
     addPage,
     renamePage,
@@ -52,7 +42,7 @@ function PagesPage() {
     reorderPage,
   } = useDeck();
   const [createOpen, setCreateOpen] = useState(false);
-  const [editingPage, setEditingPage] = useState<DeckPage | null>(null);
+  const [editingPage, setEditingPage] = useState<Page | null>(null);
 
   return (
     <div className="mx-auto max-w-[1500px] animate-slide-up">
@@ -72,13 +62,13 @@ function PagesPage() {
       />
       <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
         {pages.map((page, index) => {
-          const count = page.slots.filter(Boolean).length;
+          const count = page.buttons.length;
           return (
             <article
               key={page.id}
               className={cn(
                 "surface-panel overflow-hidden transition hover:border-muted-foreground/35",
-                page.id === activePageId && "border-primary/45",
+                page.id === activePage.id && "border-primary/45",
               )}
             >
               <div className="flex items-center justify-between border-b border-border px-5 py-4">
@@ -86,32 +76,26 @@ function PagesPage() {
                   <span
                     className={cn(
                       "grid h-8 w-8 place-items-center rounded-lg bg-surface-raised font-mono text-[10px] text-muted-foreground",
-                      page.id === activePageId && "bg-orange-soft text-primary",
+                      page.id === activePage.id && "bg-orange-soft text-primary",
                     )}
                   >
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <div>
                     <h3 className="text-sm font-medium">{page.name}</h3>
-                    <p className="mt-0.5 text-[10px] text-muted-foreground">{count} de 12 botões</p>
+                    <p className="mt-0.5 text-[10px] text-muted-foreground">
+                      {count} de {page.rows * page.cols} botões
+                    </p>
                   </div>
                 </div>
-                {page.id === activePageId && (
+                {page.id === activePage.id && (
                   <span className="rounded-full bg-orange-soft px-2 py-1 text-[9px] text-primary">
                     Em uso
                   </span>
                 )}
               </div>
               <div className="bg-background/50 p-5">
-                <div className="grid aspect-[16/8] grid-cols-4 grid-rows-3 gap-1.5">
-                  {page.slots.map((item, slot) =>
-                    item ? (
-                      <DeckButton key={item.id} item={item} compact className="h-full w-full" />
-                    ) : (
-                      <div key={slot} className="rounded-md border border-dashed border-input/70" />
-                    ),
-                  )}
-                </div>
+                <PageGrid page={page} className="aspect-[16/8] gap-1.5" />
               </div>
               <div className="flex items-center justify-between border-t border-border px-3 py-2">
                 <div className="flex">
@@ -119,7 +103,7 @@ function PagesPage() {
                     variant="ghost"
                     size="icon"
                     disabled={index === 0}
-                    onClick={() => reorderPage(page.id, -1)}
+                    onClick={() => void reorderPage(page.id, -1)}
                     title="Mover para a esquerda"
                   >
                     <ArrowLeft />
@@ -128,7 +112,7 @@ function PagesPage() {
                     variant="ghost"
                     size="icon"
                     disabled={index === pages.length - 1}
-                    onClick={() => reorderPage(page.id, 1)}
+                    onClick={() => void reorderPage(page.id, 1)}
                     title="Mover para a direita"
                   >
                     <ArrowRight />
@@ -146,13 +130,13 @@ function PagesPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => duplicatePage(page.id)}
+                    onClick={() => void duplicatePage(page)}
                     title="Duplicar"
                   >
                     <Copy />
                   </Button>
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
+                  <ConfirmDialog
+                    trigger={
                       <Button
                         variant="ghost"
                         size="icon"
@@ -161,28 +145,12 @@ function PagesPage() {
                       >
                         <Trash2 />
                       </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent className="border-border bg-popover">
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Excluir a página “{page.name}”?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Todos os {count} botões posicionados nesta página serão removidos. Os
-                          modelos da biblioteca não serão afetados.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel className="border-input bg-transparent">
-                          Cancelar
-                        </AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() => deletePage(page.id)}
-                          className="bg-destructive text-destructive-foreground"
-                        >
-                          Excluir página
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                    }
+                    title={`Excluir a página “${page.name}”?`}
+                    description={`Todos os ${count} botões posicionados nesta página serão removidos. Os modelos da biblioteca não serão afetados.`}
+                    confirmLabel="Excluir página"
+                    onConfirm={() => void deletePage(page)}
+                  />
                 </div>
               </div>
               <Link
@@ -209,16 +177,16 @@ function PagesPage() {
         onOpenChange={setCreateOpen}
         title="Criar nova página"
         description="Dê um nome fácil de reconhecer no seu dispositivo."
-        onSubmit={addPage}
+        onSubmit={(name) => void addPage(name)}
       />
       <PageNameDialog
         open={Boolean(editingPage)}
         onOpenChange={(open) => !open && setEditingPage(null)}
         initialName={editingPage?.name ?? ""}
         title="Renomear página"
-        description="O novo nome aparecerá no construtor e no Galaxy A10."
+        description="O novo nome aparecerá no construtor e no celular."
         onSubmit={(name) => {
-          if (editingPage) renamePage(editingPage.id, name);
+          if (editingPage) void renamePage(editingPage.id, name);
         }}
       />
     </div>

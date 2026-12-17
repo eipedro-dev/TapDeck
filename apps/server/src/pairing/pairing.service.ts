@@ -1,13 +1,16 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  buildPairingUrl,
   PAIRING_TTL_MS,
   type PairingClaimInput,
   type PairingClaimResult,
+  type PairingSession,
 } from '@tapdeck/shared';
 import { ApiException } from '../common/api-exception';
 import { createSecret, hashSecret, matchesHash } from '../common/secrets';
-import { serverName } from '../config/config';
+import { APP_CONFIG, type AppConfig, serverName } from '../config/config';
 import { DevicesService } from '../devices/devices.service';
+import { announcedHosts } from './lan-address';
 
 const CODE_BYTES = 16;
 
@@ -17,14 +20,21 @@ export class PairingService {
   private readonly logger = new Logger(PairingService.name);
   private session: { codeHash: string; expiresAt: number } | null = null;
 
-  constructor(private readonly devices: DevicesService) {}
+  constructor(
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly devices: DevicesService,
+  ) {}
 
-  /** Gera um código novo e invalida o anterior. */
-  createSession(): { code: string; expiresAt: number } {
+  /** Gera um código novo e invalida o anterior. O código só aparece dentro do `qrPayload`. */
+  createSession(): PairingSession {
+    const [host] = announcedHosts(this.config);
+    if (!host) throw new ApiException('CONFLICT', 'No local network found');
+    const { port } = this.config;
     const code = createSecret(CODE_BYTES);
     const expiresAt = Date.now() + PAIRING_TTL_MS;
     this.session = { codeHash: hashSecret(code), expiresAt };
-    return { code, expiresAt };
+    const qrPayload = buildPairingUrl({ host, port, code });
+    return { qrPayload, host, port, expiresAt };
   }
 
   claim({ code, deviceName }: PairingClaimInput): PairingClaimResult {
@@ -36,8 +46,8 @@ export class PairingService {
       throw new ApiException('PAIRING_EXPIRED', 'Pairing code expired');
     }
     this.session = null;
-    const { device, token } = this.devices.register(deviceName);
-    this.logger.log(`Aparelho pareado: ${device.name}`);
-    return { deviceId: device.id, token, serverName: serverName() };
+    const { id, token } = this.devices.register(deviceName);
+    this.logger.log(`Aparelho pareado: ${deviceName}`);
+    return { deviceId: id, token, serverName: serverName() };
   }
 }

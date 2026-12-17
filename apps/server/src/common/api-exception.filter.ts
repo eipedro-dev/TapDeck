@@ -17,7 +17,7 @@ const CODE_BY_STATUS: Partial<Record<number, ErrorCode>> = {
   413: 'VALIDATION_ERROR',
 };
 
-/** Toda resposta de erro sai como `{ code, message }`, sem detalhes internos. */
+/** Toda resposta de erro sai como `{ code, message, details? }`, sem detalhes internos. */
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(ApiExceptionFilter.name);
@@ -38,6 +38,8 @@ export class ApiExceptionFilter implements ExceptionFilter {
         code === 'INTERNAL_ERROR' || !(exception instanceof HttpException)
           ? 'Internal error'
           : exception.message,
+      ...(exception instanceof ApiException &&
+        exception.details !== undefined && { details: exception.details }),
     };
     response.status(status).json(body);
   }

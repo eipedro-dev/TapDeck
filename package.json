@@ -11,17 +11,19 @@
     "prepare": "husky",
     "doctor": "node scripts/doctor.mjs",
     "dev:web": "pnpm --filter @tapdeck/web dev",
-    "dev:mobile": "pnpm --filter @tapdeck/mobile start",
+    "dev:mobile": "pnpm build:packages && pnpm build:brand-icons && pnpm --filter @tapdeck/mobile start",
     "dev:server": "pnpm --filter @tapdeck/server start:dev",
-    "start:server": "pnpm build:packages && pnpm --filter @tapdeck/server build && pnpm --filter @tapdeck/server start:prod",
+    "start:server": "pnpm build:packages && pnpm --filter @tapdeck/web build && pnpm --filter @tapdeck/server build && pnpm --filter @tapdeck/server start:prod",
+    "reset:pin": "pnpm build:packages && pnpm --filter @tapdeck/server reset:pin",
     "dev:packages": "pnpm --filter \"./packages/*\" --parallel run dev",
     "build:packages": "pnpm --filter \"./packages/*\" run build",
+    "build:brand-icons": "node scripts/build-brand-icons.mjs",
     "build": "pnpm -r --if-present run build",
     "lint": "eslint packages spikes scripts && pnpm -r --if-present run lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --if-present run typecheck",
-    "test": "pnpm -r --if-present run test"
+    "test": "pnpm -r --workspace-concurrency=1 --if-present run test"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs}": [
@@ -42,6 +44,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
     "prettier": "^3.10.1",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0"
   }

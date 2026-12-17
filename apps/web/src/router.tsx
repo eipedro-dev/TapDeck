@@ -1,18 +1,19 @@
-import { QueryClient } from "@tanstack/react-query";
-import { createRouter } from "@tanstack/react-router";
+import { createRouter, type RouterHistory } from "@tanstack/react-router";
+import { createQueryClient, createServices, type Services } from "@/api/services";
 import { routeTree } from "./routeTree.gen";
 
-export const getRouter = () => {
-  // One client per request: a module-level QueryClient leaks cached data between SSR requests.
-  const queryClient = new QueryClient();
+interface RouterOptions {
+  /** Nos testes, uma versão em memória do servidor. */
+  services?: Services;
+  history?: RouterHistory;
+}
 
-  const router = createRouter({
+export const getRouter = ({ services = createServices(), history }: RouterOptions = {}) =>
+  createRouter({
     routeTree,
-    context: { queryClient },
+    context: { queryClient: createQueryClient(), services },
     scrollRestoration: true,
     // Lets Query own freshness; set caching defaults on the QueryClient, not the router.
     defaultPreloadStaleTime: 0,
+    ...(history && { history }),
   });
-
-  return router;
-};

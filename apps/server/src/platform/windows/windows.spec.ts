@@ -18,7 +18,7 @@ import {
   listShortcuts,
   parseRegistryValue,
 } from './find-app';
-import { KeySession } from './key-session';
+import { KeySession, SCRIPT } from './key-session';
 import { virtualKey } from './virtual-keys';
 import { WindowsPlatformAdapter } from './windows-platform-adapter';
 
@@ -114,6 +114,15 @@ describe('findApp', () => {
     );
     expect(await findApp('steam.exe', lookup())).toBe('C:\\Menu\\Steam.lnk');
     await expect(findApp('figma.exe', lookup())).rejects.toThrow('not found');
+  });
+
+  it('ignores the architecture some installers add to the shortcut', async () => {
+    const shortcut = 'C:\\Menu\\OBS Studio (64bit).lnk';
+    const startMenuShortcuts = () => Promise.resolve([shortcut]);
+
+    expect(
+      await findApp('OBS Studio.lnk', lookup({ startMenuShortcuts })),
+    ).toBe(shortcut);
   });
 
   it('refuses a relative path', async () => {
@@ -222,6 +231,12 @@ describe('KeySession', () => {
     children[1].stdout.write('OK\r\n');
 
     await expect(next).resolves.toBeUndefined();
+  });
+
+  it('holds the keys before releasing, for programs that poll the keyboard', () => {
+    expect(SCRIPT).toMatch(
+      /Send \$code 0[\s\S]*Start-Sleep -Milliseconds 50\b[\s\S]*Send \$code 2/,
+    );
   });
 
   it('kills a process that stops answering', async () => {

@@ -1,13 +1,17 @@
+import type { LibraryItem } from "@tapdeck/shared";
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, Layers3, Plus } from "@/lib/icons";
+import { useMainDevice } from "@/hooks/use-main-device";
+import { strings } from "@/i18n/pt-br-screens";
+import { pageSlots } from "@/lib/deck";
+import { Layers3, Plus } from "@/lib/icons";
 import { useDeck } from "@/state/deck-context";
-import { LIBRARY, type DeckItem } from "@/lib/deck-data";
 import { PageHeader } from "@/components/tapdeck/page-header";
 import { DevicePreview } from "@/components/tapdeck/device-preview";
 import { ButtonEditor } from "@/components/tapdeck/button-editor";
 import { LibraryPicker } from "@/components/tapdeck/library-picker";
 import { PageNameDialog } from "@/components/tapdeck/page-name-dialog";
+import { SaveBadge } from "@/components/tapdeck/save-badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +21,7 @@ export const Route = createFileRoute("/deck")({
       { title: "Meu Deck — Tapdeck" },
       {
         name: "description",
-        content: "Monte e edite sua grade de atalhos do Galaxy A10 em um construtor visual 4 × 3.",
+        content: "Monte e edite a grade de atalhos do seu celular em um construtor visual.",
       },
       { property: "og:title", content: "Meu Deck — Tapdeck" },
       {
@@ -35,11 +39,9 @@ function DeckBuilder() {
   const {
     pages,
     activePage,
-    activePageId,
     setActivePageId,
-    customButtons,
+    library,
     addToDeck,
-    updateDeckItem,
     duplicateDeckItem,
     removeDeckItem,
     moveDeckItem,
@@ -52,34 +54,36 @@ function DeckBuilder() {
 
   useEffect(() => {
     setSelectedSlot(0);
-  }, [activePageId]);
+  }, [activePage.id]);
 
-  const selectedItem = selectedSlot !== null ? (activePage.slots[selectedSlot] ?? null) : null;
+  const device = useMainDevice();
+  const slots = pageSlots(activePage);
+  const selectedItem = selectedSlot !== null ? (slots[selectedSlot] ?? null) : null;
   const openPicker = (slot?: number) => {
     setTargetSlot(slot);
     setPickerOpen(true);
   };
-  const selectTemplate = (item: DeckItem) => {
-    if (addToDeck(item, targetSlot)) setSelectedSlot(targetSlot ?? null);
-    setTargetSlot(undefined);
+  const add = async (item: LibraryItem | undefined, slot: number | undefined) => {
+    if (item && (await addToDeck(item, slot))) setSelectedSlot(slot ?? null);
   };
-  const addDroppedTemplate = (templateId: string, slot: number) => {
-    const item =
-      LIBRARY.find((entry) => entry.templateId === templateId) ??
-      customButtons.find((entry) => entry.templateId === templateId || entry.id === templateId);
-    if (item && addToDeck(item, slot)) setSelectedSlot(slot);
+  const remove = (slot: number) => {
+    const button = slots[slot];
+    if (button) void removeDeckItem(button.id);
+    setSelectedSlot(null);
+  };
+  const move = (from: number, to: number) => {
+    const button = slots[from];
+    if (!button) return;
+    void moveDeckItem(button.id, to);
+    setSelectedSlot(to);
   };
 
   return (
     <div className="mx-auto max-w-[1600px] animate-slide-up">
       <PageHeader
         title="Construa seu Deck"
-        description="Organize seus atalhos como quiser. Tudo o que você altera aqui aparece no Galaxy A10."
-        badge={
-          <span className="hidden items-center gap-1.5 rounded-full border border-success/20 bg-success/5 px-2.5 py-1 text-[10px] text-success sm:flex">
-            <Check className="h-3 w-3" /> Sincronizado
-          </span>
-        }
+        description="Organize seus atalhos como quiser. Tudo o que você altera aqui aparece no celular."
+        badge={<SaveBadge />}
         actions={
           <>
             <Button
@@ -105,24 +109,24 @@ function DeckBuilder() {
           <button
             key={page.id}
             role="tab"
-            aria-selected={page.id === activePageId}
+            aria-selected={page.id === activePage.id}
             onClick={() => setActivePageId(page.id)}
             className={cn(
               "flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-4 py-2.5 text-xs text-muted-foreground transition hover:border-muted-foreground/40 hover:text-foreground",
-              page.id === activePageId && "border-primary/60 bg-orange-soft text-foreground",
+              page.id === activePage.id && "border-primary/60 bg-orange-soft text-foreground",
             )}
           >
             <span
               className={cn(
                 "font-mono text-[8px] text-muted-foreground/60",
-                page.id === activePageId && "text-primary",
+                page.id === activePage.id && "text-primary",
               )}
             >
               {String(index + 1).padStart(2, "0")}
             </span>
             {page.name}
             <span className="rounded-md bg-background/60 px-1.5 py-0.5 font-mono text-[8px] text-muted-foreground">
-              {page.slots.filter(Boolean).length}/12
+              {page.buttons.length}/{page.rows * page.cols}
             </span>
           </button>
         ))}
@@ -138,34 +142,37 @@ function DeckBuilder() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <DevicePreview
           page={activePage}
+          deviceName={device?.name ?? strings.devices.phone}
           selectedSlot={selectedSlot}
           onSelect={setSelectedSlot}
           onAdd={openPicker}
-          onMove={moveDeckItem}
-          onAddTemplate={addDroppedTemplate}
-          onRemove={(slot) => {
-            removeDeckItem(slot);
-            setSelectedSlot(null);
-          }}
+          onMove={move}
+          onAddTemplate={(key, slot) =>
+            void add(
+              library.find((item) => item.key === key),
+              slot,
+            )
+          }
+          onRemove={remove}
         />
         <ButtonEditor
           item={selectedItem}
-          onChange={(updates) => selectedItem && updateDeckItem(selectedItem.id, updates)}
-          onDuplicate={() => selectedSlot !== null && duplicateDeckItem(selectedSlot)}
-          onRemove={() => {
-            if (selectedSlot !== null) removeDeckItem(selectedSlot);
-            setSelectedSlot(null);
-          }}
+          onDuplicate={() => selectedItem && void duplicateDeckItem(selectedItem)}
+          onRemove={() => selectedSlot !== null && remove(selectedSlot)}
         />
       </div>
 
-      <LibraryPicker open={pickerOpen} onOpenChange={setPickerOpen} onSelect={selectTemplate} />
+      <LibraryPicker
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        onSelect={(item) => void add(item, targetSlot)}
+      />
       <PageNameDialog
         open={pageDialogOpen}
         onOpenChange={setPageDialogOpen}
         title="Criar nova página"
         description="Comece com 12 espaços vazios e monte um Deck para cada momento."
-        onSubmit={addPage}
+        onSubmit={(name) => void addPage(name)}
       />
     </div>
   );

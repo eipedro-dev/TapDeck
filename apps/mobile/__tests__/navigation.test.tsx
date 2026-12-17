@@ -4,6 +4,9 @@ import { Alert } from 'react-native';
 import { layoutPager } from './support';
 
 // Roda o app inteiro, com as rotas reais e o serviço mock.
+// Sem cache, como no CI, o app é compilado dentro do próprio teste: 5 s não bastam.
+jest.setTimeout(60_000);
+
 beforeEach(() => {
   process.env.EXPO_PUBLIC_TAPDECK_MOCK = '1';
   jest.useFakeTimers();

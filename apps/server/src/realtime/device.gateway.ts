@@ -10,10 +10,10 @@ import {
 } from '@nestjs/websockets';
 import {
   type ButtonPressResult,
-  type ErrorCode,
   EVENTS,
   HandshakeAuth,
   isProtocolCompatible,
+  type LayoutChanged,
   NAMESPACES,
   PROTOCOL_VERSION,
   type ServerHello,
@@ -24,6 +24,7 @@ import type { StoredDevice } from '../devices/device.repository';
 import { DevicesService } from '../devices/devices.service';
 import { LayoutService } from '../layout/layout.service';
 import { ButtonPressService } from './button-press.service';
+import { refusal } from './refusal';
 
 type DeviceSocket = Socket<
   DefaultEventsMap,
@@ -31,9 +32,6 @@ type DeviceSocket = Socket<
   DefaultEventsMap,
   { device: StoredDevice }
 >;
-
-const refusal = (code: ErrorCode) =>
-  Object.assign(new Error(code), { data: { code } });
 
 @WebSocketGateway({ namespace: NAMESPACES.device })
 export class DeviceGateway
@@ -60,20 +58,33 @@ export class DeviceGateway
       socket.data.device = device;
       next();
     });
+    this.layout.changed.subscribe((revision) => {
+      const change: LayoutChanged = { revision };
+      namespace.emit(EVENTS.layoutChanged, change);
+    });
+    this.devices.revoked.subscribe((id) =>
+      namespace.in(id).disconnectSockets(true),
+    );
   }
 
   handleConnection(socket: DeviceSocket): void {
+    const { id, name } = socket.data.device;
+    // Uma sala por aparelho: é por ela que a revogação encontra a conexão.
+    void socket.join(id);
+    this.devices.connected(id);
     const hello: ServerHello = {
       serverName: serverName(),
       protocolVersion: PROTOCOL_VERSION,
-      revision: this.layout.getLayout().revision,
+      revision: this.layout.getRevision(),
     };
     socket.emit(EVENTS.serverHello, hello);
-    this.logger.log(`Conectado: ${socket.data.device.name}`);
+    this.logger.log(`Conectado: ${name}`);
   }
 
   handleDisconnect(socket: DeviceSocket): void {
-    this.logger.log(`Desconectado: ${socket.data.device.name}`);
+    const { id, name } = socket.data.device;
+    this.devices.disconnected(id);
+    this.logger.log(`Desconectado: ${name}`);
   }
 
   /** O valor devolvido é o ack que o aparelho recebe. */

@@ -1,39 +1,30 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fireEvent, render } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { BRAND_ICON_KEYS } from "@tapdeck/shared";
+import { describe, expect, it } from "vitest";
 import { DeckIcon } from "@/components/tapdeck/deck-icon";
 import { BRAND_ICONS, brandIconSrc } from "@/lib/brand-icons";
-import { LIBRARY } from "@/lib/deck-data";
 
-const publicFile = (src: string) => path.resolve(process.cwd(), "public", `.${src}`);
-
-// Marca fictícia: hoje nenhuma marca real está pendente.
-const PENDING_BRAND = "test-pending-brand";
+const publicDir = path.resolve(process.cwd(), "public");
+const publicFile = (src: string) => path.join(publicDir, src);
+const builtin = (key: string) => ({ kind: "builtin" as const, key });
 
 describe("local brand icons", () => {
-  beforeEach(() => {
-    BRAND_ICONS[PENDING_BRAND] = { group: "apps", pending: true };
-  });
-  afterEach(() => {
-    delete BRAND_ICONS[PENDING_BRAND];
-  });
-
-  it("registers every brand used by the library", () => {
-    for (const item of LIBRARY) {
-      if (item.brand) expect(BRAND_ICONS[item.brand], item.templateId).toBeDefined();
-    }
+  it("offers every file of the icons folder in the app, and nothing else", () => {
+    const files = ["apps", "games"].flatMap((group) =>
+      readdirSync(publicFile(`assets/icons/${group}`)).map(
+        (file) => `/assets/icons/${group}/${file}`,
+      ),
+    );
+    expect(BRAND_ICON_KEYS.map(brandIconSrc).sort()).toEqual(files.sort());
   });
 
-  it("has a valid local file for every registered brand that is not pending", () => {
-    for (const [brand, info] of Object.entries(BRAND_ICONS)) {
-      const src = `/assets/icons/${info.group}/${brand}.${info.format ?? "svg"}`;
-      if (info.pending) {
-        expect(existsSync(publicFile(src)), `${brand} is pending but the file exists`).toBe(false);
-        continue;
-      }
+  it("has a valid local file for every brand", () => {
+    for (const brand of BRAND_ICON_KEYS) {
+      const src = brandIconSrc(brand);
       expect(existsSync(publicFile(src)), `missing ${src}`).toBe(true);
-      if (info.format === "webp") {
+      if (BRAND_ICONS[brand].format === "webp") {
         const header = readFileSync(publicFile(src)).subarray(0, 12).toString("latin1");
         expect(header, brand).toMatch(/^RIFF[\s\S]{4}WEBP$/);
         continue;
@@ -47,36 +38,27 @@ describe("local brand icons", () => {
     }
   });
 
-  it("builds local paths grouped by apps and games, and none for pending or unknown brands", () => {
+  it("builds local paths grouped by apps and games", () => {
     expect(brandIconSrc("googlechrome")).toBe("/assets/icons/apps/googlechrome.webp");
     expect(brandIconSrc("steam")).toBe("/assets/icons/games/steam.svg");
-    expect(brandIconSrc(PENDING_BRAND)).toBeUndefined();
-    expect(brandIconSrc("not-a-brand")).toBeUndefined();
-    expect(brandIconSrc(undefined)).toBeUndefined();
   });
 
   it("renders the local image for an official icon", () => {
-    const { container } = render(
-      <DeckIcon item={{ icon: "Globe2", brand: "googlechrome", name: "Chrome" }} />,
-    );
+    const { container } = render(<DeckIcon icon={builtin("googlechrome")} />);
     const img = container.querySelector("img");
     expect(img).toHaveAttribute("src", "/assets/icons/apps/googlechrome.webp");
-    expect(img).toHaveAttribute("alt", "Logotipo Chrome");
+    expect(img).toHaveAttribute("alt", "Logotipo Google Chrome");
   });
 
   it("falls back to the generic icon when the file fails to load", () => {
-    const { container } = render(
-      <DeckIcon item={{ icon: "Globe2", brand: "googlechrome", name: "Chrome" }} />,
-    );
+    const { container } = render(<DeckIcon icon={builtin("googlechrome")} />);
     fireEvent.error(container.querySelector("img")!);
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("svg[aria-hidden='true']")).not.toBeNull();
   });
 
-  it("uses the generic icon (no request) while a brand file is pending", () => {
-    const { container } = render(
-      <DeckIcon item={{ icon: "FileText", brand: PENDING_BRAND, name: "Word" }} />,
-    );
+  it("uses the generic icon for a key this version does not know", () => {
+    const { container } = render(<DeckIcon icon={builtin("not-an-icon")} />);
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("svg[aria-hidden='true']")).not.toBeNull();
   });

@@ -36,7 +36,7 @@ describe('PageSchema', () => {
   });
 
   it('rejects buttons outside the grid', () => {
-    expect(PageSchema.safeParse(page({ buttons: [button({ row: 6 })] })).success).toBe(false);
+    expect(PageSchema.safeParse(page({ buttons: [button({ row: 3 })] })).success).toBe(false);
     expect(PageSchema.safeParse(page({ buttons: [button({ col: 4 })] })).success).toBe(false);
   });
 
@@ -52,6 +52,14 @@ describe('PageSchema', () => {
     expect(PageSchema.safeParse(page({ buttons: [button({ gradient: 'yes' })] })).success).toBe(
       false,
     );
+  });
+
+  it('accepts only black or white as label color', () => {
+    const withLabel = (labelColor: string) =>
+      PageSchema.safeParse(page({ buttons: [button({ labelColor })] })).success;
+    expect(withLabel('black')).toBe(true);
+    expect(withLabel('white')).toBe(true);
+    expect(withLabel('#FFFFFF')).toBe(false);
   });
 
   it('validates colors and labels', () => {

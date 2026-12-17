@@ -3,10 +3,15 @@ import { createInterface } from 'node:readline';
 
 // Folga para a primeira tecla: o PowerShell leva cerca de 1 s para abrir.
 const REPLY_TIMEOUT_MS = 5000;
+/**
+ * O OBS e alguns jogos não recebem a tecla: olham o teclado de tempos em tempos. Um toque
+ * instantâneo cairia entre duas olhadas. A ação sai no apertar, então a espera não a atrasa.
+ */
+const HOLD_MS = 50;
 
 // Lê uma linha de códigos numéricos por atalho ("17,16,27"), pressiona na ordem e solta ao
 // contrário. Nada do que chega é interpretado como comando.
-const SCRIPT = `
+export const SCRIPT = `
 $ErrorActionPreference = 'Stop'
 Add-Type -Namespace Tapdeck -Name Keys -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);'
 function Send([int]$code, [int]$up) {
@@ -17,6 +22,7 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
   try {
     [int[]]$codes = $line.Split(',')
     foreach ($code in $codes) { Send $code 0 }
+    Start-Sleep -Milliseconds ${HOLD_MS}
     [array]::Reverse($codes)
     foreach ($code in $codes) { Send $code 2 }
     [Console]::Out.WriteLine('OK')

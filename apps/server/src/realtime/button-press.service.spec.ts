@@ -1,23 +1,38 @@
+import {
+  createTempDatabase,
+  type TempDatabase,
+} from '../../test/temp-database';
 import { ActionDispatcher } from '../actions/action-dispatcher';
+import { ActivityService } from '../activity/activity.service';
+import { LayoutRepository } from '../layout/layout.repository';
 import { LayoutService } from '../layout/layout.service';
 import { FakePlatformAdapter } from '../platform/fake-platform-adapter';
 import { ButtonPressService } from './button-press.service';
 
 const VOLUME_UP = 'main-10';
 
-beforeEach(() => jest.useFakeTimers());
-afterEach(() => jest.useRealTimers());
+let temp: TempDatabase;
+beforeEach(() => {
+  jest.useFakeTimers();
+  temp = createTempDatabase();
+});
+afterEach(() => {
+  jest.useRealTimers();
+  temp.remove();
+});
 
 const setup = () => {
   const adapter = new FakePlatformAdapter();
+  const activity = new ActivityService(temp.db);
   const service = new ButtonPressService(
-    new LayoutService(),
+    new LayoutService(new LayoutRepository(temp.db)),
     new ActionDispatcher(adapter),
+    activity,
   );
   let request = 0;
   const press = (buttonId = VOLUME_UP, requestId = `request-${++request}`) =>
     service.press('device', { requestId, buttonId });
-  return { adapter, service, press };
+  return { activity, adapter, service, press };
 };
 
 it('runs the action saved for the button, ignoring anything else sent', async () => {
@@ -78,4 +93,27 @@ it.each([
 
   expect(await service.press('device', payload)).toMatchObject({ errorCode });
   expect(adapter.calls).toEqual([]);
+});
+
+it('records what ran, from the phone and from the web test', async () => {
+  const { activity, adapter, press, service } = setup();
+
+  await press();
+  await press(); // ainda no intervalo do botão: não executou, não registra
+  jest.advanceTimersByTime(150);
+  adapter.mediaKey = () => Promise.reject(new Error('boom'));
+  await service.test(VOLUME_UP);
+
+  expect(activity.list({ limit: 10 }).items).toMatchObject([
+    { deviceId: null, ok: false, errorCode: 'ACTION_FAILED' },
+    { deviceId: 'device', buttonLabel: 'Volume +', ok: true, errorCode: null },
+  ]);
+});
+
+it('still answers the phone when the activity cannot be saved', async () => {
+  const { press, service } = setup();
+  await press('main-9'); // prepara as consultas
+  temp.db.run('DROP TABLE action_logs');
+
+  expect(await service.test(VOLUME_UP)).toMatchObject({ ok: true });
 });

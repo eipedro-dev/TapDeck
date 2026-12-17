@@ -24,6 +24,7 @@ const NAMED_KEYS: Partial<Record<KeyName, number>> = {
   Left: 0x25 | EXTENDED,
   Right: 0x27 | EXTENDED,
   PrintScreen: 0x2c | EXTENDED,
+  Period: 0xbe,
 };
 
 export const MEDIA_KEYS: Record<MediaCommand, number> = {

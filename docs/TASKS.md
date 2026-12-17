@@ -54,21 +54,27 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
 ### 1A. Web (central de configuração)
 
 - [ ] **T1.1 (P0) Shell da web** — roteamento, layout, tema escuro, fontes (Jost/JetBrains Mono), navegação, estados de carregando/vazio/erro, textos em catálogo i18n.
+  - Feito: tudo, menos os textos das telas que vieram do protótipo, que ainda estão no JSX. Os textos novos já nascem em `src/i18n/`.
   - T: componente (navegação), snapshot de tokens aplicados.
-- [ ] **T1.2 (P0) Setup/Login por PIN** (RF-W01, RF-W02) — com bloqueio progressivo simulado.
+- [X] **T1.2 (P0) Setup/Login por PIN** (RF-W01, RF-W02) — com bloqueio progressivo.
   - CA: PIN fraco rejeitado; erros claros.
-- [ ] **T1.3 (P0) Editor: grade** (RF-W04) — renderizar página, selecionar célula, estados `selected`/`empty`.
+- [X] **T1.3 (P0) Editor: grade** (RF-W04) — renderizar página, selecionar célula, estados `selected`/`empty`.
 - [ ] **T1.4 (P0) Drag and drop (dnd-kit)** — mover, trocar e remover botões; arrastar da biblioteca; **sensor de teclado**.
+  - Feito: mover, trocar, remover e arrastar da biblioteca, com o arrastar nativo do HTML. Falta: o uso só com teclado, que traz o dnd-kit.
   - CA: operações atualizam a ordem sem perder botões; funciona só com teclado.
   - T: componente + E2E (Playwright).
 - [ ] **T1.5 (P0) Inspetor de botão** (RF-W05, RF-W07) — rótulo, ícone (Reicon, a partir do registro curado; teste de paridade web/mobile), upload de imagem (redimensiona para 256×256 WebP, ≤ 1 MB), cor (swatches do DS + HEX), formulário de ação por tipo com zod.
+  - Feito: nome, ícones e logotipos, cor, cor do nome e um campo próprio por tipo de ação, com gravação de atalho. Falta: upload de imagem (com a T2.5).
   - CA: cor do rótulo automática por luminância; erros de validação por campo.
 - [ ] **T1.6 (P0) Páginas** (RF-W03) — criar, renomear, reordenar, excluir; grade mínima 2×3, máxima 8×12 (P-06); aviso ao reduzir grade com botões.
-- [ ] **T1.7 (P0) Biblioteca** (RF-W06) — 24 botões por categoria, busca, adicionar; modelos "Abrir aplicativo" e "Abrir site" pedem parâmetros.
-- [ ] **T1.8 (P0) Dispositivos** (RF-W08) — QR (mock) com contagem regressiva de 2 min, lista com status, renomear, revogar com confirmação.
-- [ ] **T1.9 (P1) Atividade** (RF-W09) — KPIs e tabela paginada (mock).
-- [ ] **T1.10 (P1) Prévia do celular** (RF-W10) e **"Testar agora"** (RF-W11, mock).
-- [ ] **T1.11 (P0) Testes da web** — componentes (Vitest + Testing Library) e E2E Playwright dos fluxos: setup → criar página → adicionar da biblioteca → editar → parear (mock).
+  - Feito: criar, renomear, reordenar, duplicar e excluir. Falta: escolher o tamanho da grade; toda página nova é 4×3.
+- [X] **T1.7 (P0) Biblioteca** (RF-W06) — 65 botões por categoria, busca, favoritos, personalizados, adicionar; modelos "Abrir aplicativo" e "Abrir site" pedem parâmetros.
+- [X] **T1.8 (P0) Dispositivos** (RF-W08) — QR com contagem regressiva de 2 min, lista com status, renomear, revogar com confirmação.
+- [ ] **T1.9 (P1) Atividade** (RF-W09) — KPIs e tabela paginada.
+  - Feito: "Últimas ações" na Visão geral, ao vivo. Falta: a tela própria com KPIs e paginação; a API já pagina.
+- [X] **T1.10 (P1) Prévia do celular** (RF-W10) e **"Testar agora"** (RF-W11).
+- [ ] **T1.11 (P0) Testes da web** — componentes (Vitest + Testing Library) e E2E Playwright dos fluxos: setup → criar página → adicionar da biblioteca → editar → parear.
+  - Feito: 116 testes de componente, com cobertura de 90% das linhas. Falta: Playwright. O fluxo foi conferido no Chrome com o servidor real.
   - CA: cobertura ≥ 70%.
 
 ### 1B. Mobile (painel)
@@ -102,42 +108,40 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
 
 - [ ] **T2.1 (P0) Núcleo Nest** — config (`TAPDECK_*`), pino com redaction, `/health`, pipe de validação zod, filtro de erros `{code, message}`.
   - Feito: config, `/health`, validação e filtro de erros. Falta: pino com redaction (hoje é o logger do Nest, e nenhum segredo é registrado).
-- [ ] **T2.2 (P0) Banco** (RF-S01) — Drizzle + better-sqlite3, migrations iniciais (ARCHITECTURE §5.2), WAL e FK ligados, seed da biblioteca, repositórios.
+- [X] **T2.2 (P0) Banco** (RF-S01) — Drizzle + better-sqlite3, migrations iniciais (ARCHITECTURE §5.2), WAL e FK ligados, seed da biblioteca, repositórios.
   - T: integração com SQLite temporário.
-- [ ] **T2.3 (P0) Auth admin** (RF-W01/02) — `POST /setup/pin` só em loopback e só uma vez; login com scrypt; sessão em cookie HttpOnly/SameSite=Strict; bloqueio progressivo.
+- [X] **T2.3 (P0) Auth admin** (RF-W01/02) — `POST /setup/pin` só em loopback e só uma vez; login com scrypt; sessão em cookie HttpOnly/SameSite=Strict; bloqueio progressivo.
   - T: setup recusado fora do loopback; força bruta bloqueada.
-- [ ] **T2.4 (P0) API de layout** — CRUD de páginas e botões, mover/reordenar, `layout_revision`, validação de `action_json` com `ActionSchema`.
+- [X] **T2.4 (P0) API de layout** — CRUD de páginas e botões, mover/reordenar, `layout_revision`, validação de `action_json` com `ActionSchema`.
   - T: integração (CRUD, revisão sobe, ação inválida rejeitada).
 - [ ] **T2.5 (P0) Assets** — upload multipart, valida magic bytes e tamanho, guarda por sha256, entrega com cache e `nosniff`.
-- [ ] **T2.6 (P0) Pareamento e dispositivos** (RF-W08, RF-S04) — sessão de pareamento (128 bits, 2 min, uso único), claim com rate limit, token 256 bits guardado como SHA-256, listar/renomear/revogar.
-  - Feito: sessão, claim com limite, token guardado só como hash e QR no terminal do PC. Falta: `POST /pairing` para a web, listar, renomear e revogar. Os aparelhos ficam em `devices.json` até a T2.2.
+- [X] **T2.6 (P0) Pareamento e dispositivos** (RF-W08, RF-S04) — sessão de pareamento (128 bits, 2 min, uso único), claim com rate limit, token 256 bits guardado como SHA-256, listar/renomear/revogar.
   - T: código expirado/reusado falha; token revogado perde acesso na hora.
-- [ ] **T2.7 (P0) Tempo real** — namespaces `/device` e `/admin`; handshake com token + `protocolVersion`; `layout:changed`; presença; `button:press` com ack, idempotência por `requestId`, cooldown e rate limit.
-  - Feito: `/device` completo para o toque (handshake, ack, idempotência, cooldown e limite). Falta: `/admin`, presença e `layout:changed`, que só faz sentido com o layout editável (T2.4).
+- [X] **T2.7 (P0) Tempo real** — namespaces `/device` e `/admin`; handshake com token + `protocolVersion`; `layout:changed`; presença; `button:press` com ack, idempotência por `requestId`, cooldown e rate limit.
   - T: integração com `socket.io-client` (auth inválida, reuso de `requestId`, versão incompatível).
 - [ ] **T2.8 (P0) `PlatformAdapter` e executores** (RF-S03) — interface, `FakePlatformAdapter`, `WindowsPlatformAdapter` (conforme resultado do S1), executores `media`, `system`, `hotkey`, `open_app`, `open_url`; `ActionDispatcher` único.
   - Feito: todo o código e os testes. No Windows real, só volume +/− foi conferido. Falta: conferir as outras ações (T3.6).
   - CA: nenhuma string de shell; `spawn` com array e `shell: false`.
-  - T: unitário com Fake para as 24 ações; testes negativos (URL `file:`, protocolo fora da allowlist, `.bat`).
-- [ ] **T2.9 (P0) Rede** (RF-S07, RF-S08) — middleware de IP privado/loopback, listagem de interfaces para o QR, servir o build da web, `scripts/windows-firewall.ps1` (perfil Privado).
-  - Feito: filtro de IP (HTTP e WebSocket), escolha da interface para o QR e o script de firewall. Falta: servir o build da web.
+  - T: unitário com Fake para as ações da biblioteca; testes negativos (URL `file:`, protocolo fora da allowlist, `.bat`).
+- [X] **T2.9 (P0) Rede** (RF-S07, RF-S08) — middleware de IP privado/loopback, listagem de interfaces para o QR, servir o build da web, `scripts/windows-firewall.ps1` (perfil Privado).
+  - Também confere `Host` e `Origin`, contra sites maliciosos abertos no navegador do PC (ARCHITECTURE §8.1).
   - T: IP público recusado; interface escolhida aparece no QR.
-- [ ] **T2.10 (P1) Atividade** (RF-S06) — `action_logs` + `GET /activity` + `activity:new`; retenção de 30 dias.
-- [ ] **T2.11 (P0) Qualidade do server** — testes de integração de ponta a ponta com adapter falso; cobertura ≥ 85%.
+- [X] **T2.10 (P1) Atividade** (RF-S06) — `action_logs` + `GET /activity` + `activity:new`; retenção de 30 dias.
+- [X] **T2.11 (P0) Qualidade do server** — testes de integração de ponta a ponta com adapter falso; cobertura ≥ 85%.
 
 ---
 
 ## Fase 3 — Integração
 
-- [ ] **T3.1 (P0) Clientes reais** — `HttpApi` e cliente Socket.IO implementando `TapdeckApi`; troca por variável de ambiente (`mock` ↔ `real`).
-- [ ] **T3.2 (P0) Web ↔ server real** — setup/login, editor, biblioteca, dispositivos, atividade.
+- [X] **T3.1 (P0) Clientes reais** — `HttpApi` e cliente Socket.IO implementando `TapdeckApi`. A web não tem modo simulado: o servidor falso em memória (`src/test/fake-api.ts`) serve só aos testes.
+- [X] **T3.2 (P0) Web ↔ server real** — setup/login, editor, biblioteca, dispositivos, atividade.
 - [ ] **T3.3 (P0) Mobile ↔ server real** — pareamento por QR, `button:press` com ack e estados, layout em tempo real (RF-M08).
-  - Feito: pareamento, toque com ack e layout vindo do servidor; o app já ouve `layout:changed`. Falta: estados do botão (T1.15), o servidor avisar mudanças (T2.7) e testar no A10.
+  - Feito: pareamento, toque com ack (testado no A10) e layout em tempo real. Falta: estados do botão (T1.15) e conferir a atualização ao vivo no A10.
 - [ ] **T3.4 (P0) Reconexão e offline** — backoff com jitter, retomada, estados corretos, cache consistente com `revision`.
   - Feito: backoff com jitter, retomada e volta à conexão se o token for recusado. Falta: cache (T1.18) e o cenário "PC reinicia" automatizado; ele foi conferido à mão, com o app no navegador.
   - T: cenário "PC reinicia" automatizado com server de teste.
 - [ ] **T3.5 (P0) E2E completo** — Playwright (web + server real + adapter falso) e Maestro (mobile contra server de teste): parear → editar na web → ver no celular → tocar → ver na Atividade.
-- [ ] **T3.6 (P0) Checklist manual no Windows real** — `docs/manual-test-checklist.md` com os 24 botões, janela elevada, hibernação, Game Bar, firewall.
+- [ ] **T3.6 (P0) Checklist manual no Windows real** — `docs/manual-test-checklist.md` com os 65 botões, janela elevada, hibernação, Game Bar, firewall.
   - CA: todos marcados ou com limitação documentada.
 
 ---
@@ -160,6 +164,7 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
 - [ ] **P2** TLS autoassinado com *pinning* do fingerprint via QR.
 - [ ] **P2** Edição de botões no celular.
 - [ ] **P2** Código de pareamento manual (RF-M12; a tela já existe, simulada — falta o server); importar/exportar JSON (RF-W13); undo/redo.
+- [ ] Ação "Inserir texto": exige um tipo novo no catálogo fechado (PRD §3).
 - [ ] Volume absoluto/slider; integração OBS (WebSocket); integração com players de mídia.
 - [ ] Pastas/subpáginas; macros de múltiplos passos; Desligar/Reiniciar com confirmação.
 - [ ] Comando personalizado com allowlist e confirmação.
@@ -171,9 +176,9 @@ Você vai desenvolver **as interfaces primeiro e depois o server**, organizando 
 
 ## Premissas a confirmar
 
-- **P-01** 24 = tamanho da biblioteca inicial; grade padrão do contrato 4×6 (24 células). No celular, em paisagem, a referência é 4×3 por página.
+- **P-01 (decidida)** Grade de uma página nova: 4 colunas × 3 linhas, a mesma do celular.
 - **P-02** Mobile sem edição de botões no MVP.
-- **P-03** Stack sugerida (NestJS, Drizzle + better-sqlite3, pnpm workspaces) ainda não validada.
+- **P-03 (validada)** NestJS, Drizzle + better-sqlite3 e pnpm workspaces.
 - **P-04** Código/commits/testes em inglês; docs e UI em português.
 - **P-05** Server na sessão do usuário (não serviço).
 - **P-06** Grade máxima 8×12.

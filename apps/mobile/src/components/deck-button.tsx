@@ -1,5 +1,5 @@
 import { colors, gradientBrand, motion, radius, space } from '@tapdeck/design-tokens';
-import { DEFAULT_ICON_KEY, isIconKey, type Button } from '@tapdeck/shared';
+import { DEFAULT_ICON_KEY, isBrandIconKey, isGlyphIconKey, type Button } from '@tapdeck/shared';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo } from 'react';
 import { Image, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
@@ -10,8 +10,9 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { typography } from '../theme';
+import { BRAND_ICONS } from './brand-icons';
 import { ICONS } from './icons';
-import { labelColorFor } from './label-color';
+import { LABEL_COLORS, labelColorFor } from './label-color';
 
 const PRESSED_SCALE = 0.95;
 const TWO_LINE_LABEL_MIN_HEIGHT = 64;
@@ -58,6 +59,7 @@ export const DeckButton = memo(function DeckButton({
 
   const hasImage = imageSource !== undefined;
   const foreground = button.gradient || hasImage ? colors.white : labelColorFor(button.color);
+  const labelColor = button.labelColor ? LABEL_COLORS[button.labelColor] : foreground;
 
   return (
     <Animated.View style={[styles.cell, { left, top, width, height }, scaleStyle]}>
@@ -82,7 +84,7 @@ export const DeckButton = memo(function DeckButton({
         <Text
           numberOfLines={hasImage || height < TWO_LINE_LABEL_MIN_HEIGHT ? 1 : 2}
           maxFontSizeMultiplier={1.2}
-          style={[styles.label, hasImage && styles.labelOnImage, { color: foreground }]}
+          style={[styles.label, hasImage && styles.labelOnImage, { color: labelColor }]}
         >
           {button.label}
         </Text>
@@ -118,7 +120,19 @@ function Background({ button, imageSource }: Pick<DeckButtonProps, 'button' | 'i
 
 function ButtonIcon({ button, size, color }: { button: Button; size: number; color: string }) {
   const key = button.icon.kind === 'builtin' ? button.icon.key : DEFAULT_ICON_KEY;
-  const iconKey = isIconKey(key) ? key : DEFAULT_ICON_KEY;
+  if (isBrandIconKey(key)) {
+    return (
+      <Image
+        testID={`icon-${key}`}
+        source={BRAND_ICONS[key]}
+        resizeMode="contain"
+        // No Android, a imagem apareceria aos poucos a cada troca de página.
+        fadeDuration={0}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+  const iconKey = isGlyphIconKey(key) ? key : DEFAULT_ICON_KEY;
   const Icon = ICONS[iconKey];
   return <Icon testID={`icon-${iconKey}`} size={size} color={color} />;
 }

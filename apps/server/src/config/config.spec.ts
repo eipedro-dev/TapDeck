@@ -10,6 +10,7 @@ describe('loadConfig', () => {
       dataDir: join('C:\\AppData', 'Tapdeck'),
       adapter: 'windows',
       host: undefined,
+      webDir: join(__dirname, '../../../web/dist'),
     });
     expect(loadConfig(env, 'linux').adapter).toBe('fake');
   });
@@ -22,7 +23,7 @@ describe('loadConfig', () => {
       TAPDECK_HOST: '192.168.0.9',
     };
 
-    expect(loadConfig(env, 'win32')).toEqual({
+    expect(loadConfig(env, 'win32')).toMatchObject({
       port: 4000,
       dataDir: '/data',
       adapter: 'fake',

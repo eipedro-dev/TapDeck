@@ -1,5 +1,17 @@
-import { Body, Controller, HttpCode, Ip, Post } from '@nestjs/common';
-import { PairingClaimInput, type PairingClaimResult } from '@tapdeck/shared';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Ip,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  PairingClaimInput,
+  type PairingClaimResult,
+  type PairingSession,
+} from '@tapdeck/shared';
+import { AdminGuard } from '../auth/admin.guard';
 import { ApiException } from '../common/api-exception';
 import { RateLimiter } from '../common/rate-limiter';
 import { PairingService } from './pairing.service';
@@ -12,6 +24,12 @@ export class PairingController {
   private readonly limiter = new RateLimiter(CLAIM_LIMIT, CLAIM_WINDOW_MS);
 
   constructor(private readonly pairing: PairingService) {}
+
+  @Post()
+  @UseGuards(AdminGuard)
+  createSession(): PairingSession {
+    return this.pairing.createSession();
+  }
 
   // Sem guard de propósito: é aqui que o aparelho consegue o token.
   @Post('claim')

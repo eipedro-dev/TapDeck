@@ -1,60 +1,39 @@
+import {
+  BRAND_ICON_NAMES,
+  DEFAULT_ICON_KEY,
+  isBrandIconKey,
+  isGlyphIconKey,
+  type IconRef,
+} from "@tapdeck/shared";
 import { useState } from "react";
 import { brandIconSrc } from "@/lib/brand-icons";
-import { AppWindow, ICONS } from "@/lib/icons";
-import type { DeckItem } from "@/lib/deck-data";
+import { GLYPH_ICONS } from "@/lib/glyph-icons";
 import { cn } from "@/lib/utils";
 
-export { ICONS };
-
-export const ICON_CHOICES = [
-  "AppWindow",
-  "AudioLines",
-  "Camera",
-  "CloudUpload",
-  "Code2",
-  "Copy",
-  "ExternalLink",
-  "Gamepad2",
-  "Globe2",
-  "LayoutGrid",
-  "LockKeyhole",
-  "MessageSquare",
-  "Mic",
-  "Music2",
-  "Play",
-  "Radio",
-  "Rocket",
-  "SquareTerminal",
-  "TimerReset",
-  "Video",
-  "Volume2",
-];
-
-interface DeckIconProps {
-  item: Pick<DeckItem, "icon" | "brand" | "name">;
-  className?: string;
-}
-
 /**
- * Logotipos de softwares e jogos vêm de arquivos locais (`public/assets/icons`, veja brand-icons.ts).
- * Sem o arquivo (ou se ele falhar ao carregar), usa o ícone genérico do Reicon.
+ * Logotipos vêm de arquivos locais (`public/assets/icons`, veja brand-icons.ts); os demais ícones,
+ * do Reicon. O traço é o original, sem `strokeWidth`, para ficar igual ao do celular. Se o arquivo
+ * falhar ou a chave for desconhecida, usa o ícone padrão.
  */
-export function DeckIcon({ item, className }: DeckIconProps) {
+export function DeckIcon({ icon, className }: { icon: IconRef; className?: string }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const Icon = ICONS[item.icon] ?? AppWindow;
-  const src = brandIconSrc(item.brand);
+  const key = icon.kind === "builtin" ? icon.key : DEFAULT_ICON_KEY;
 
-  if (src && failedSrc !== src) {
-    return (
-      <img
-        src={src}
-        alt={`Logotipo ${item.name}`}
-        className={cn("h-7 w-7 object-contain", className)}
-        loading="lazy"
-        onError={() => setFailedSrc(src)}
-      />
-    );
+  if (isBrandIconKey(key)) {
+    const src = brandIconSrc(key);
+    if (failedSrc !== src) {
+      return (
+        <img
+          src={src}
+          alt={`Logotipo ${BRAND_ICON_NAMES[key]}`}
+          className={cn("h-7 w-7 object-contain", className)}
+          loading="lazy"
+          onError={() => setFailedSrc(src)}
+        />
+      );
+    }
   }
 
-  return <Icon aria-hidden="true" className={cn("h-7 w-7", className)} strokeWidth={1.7} />;
+  const Icon = GLYPH_ICONS[isGlyphIconKey(key) ? key : DEFAULT_ICON_KEY];
+  return <Icon aria-hidden="true" className={cn("h-7 w-7", className)} />;
 }

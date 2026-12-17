@@ -15,11 +15,15 @@ import {
   Wifi,
   X,
 } from "@/lib/icons";
+import { useServerInfo } from "@/api/queries";
+import type { RealtimeStatus } from "@/api/realtime";
+import { useMainDevice } from "@/hooks/use-main-device";
+import { strings } from "@/i18n/pt-br-screens";
 import { cn } from "@/lib/utils";
-import { TapdeckLogo } from "./logo";
-import { StatusIndicator } from "./status-indicator";
 import { useDeck } from "@/state/deck-context";
-import { LIBRARY } from "@/lib/deck-data";
+import { useServerStatus } from "@/state/server-status";
+import { TapdeckLogo } from "./logo";
+import { StatusIndicator, type ConnectionStatus } from "./status-indicator";
 
 const NAV_ITEMS = [
   { title: "Visão geral", url: "/", icon: LayoutDashboard },
@@ -34,12 +38,26 @@ const NAV_ITEMS = [
 const TITLES: Record<string, { title: string; eyebrow: string }> = {
   "/": { title: "Visão geral", eyebrow: "CENTRAL DE CONTROLE" },
   "/deck": { title: "Meu Deck", eyebrow: "CONSTRUTOR VISUAL" },
-  "/biblioteca": { title: "Biblioteca de botões", eyebrow: `${LIBRARY.length} AÇÕES PRONTAS` },
+  "/biblioteca": { title: "Biblioteca de botões", eyebrow: "AÇÕES PRONTAS" },
   "/personalizados": { title: "Botões personalizados", eyebrow: "SUAS AÇÕES" },
   "/paginas": { title: "Gerenciamento de páginas", eyebrow: "ORGANIZAÇÃO DO DECK" },
   "/dispositivos": { title: "Dispositivos", eyebrow: "CONEXÃO LOCAL" },
   "/configuracoes": { title: "Configurações", eyebrow: "PREFERÊNCIAS" },
 };
+
+const SERVER_STATUS: Record<RealtimeStatus, { status: ConnectionStatus; label: string }> = {
+  connected: { status: "connected", label: strings.server.online },
+  connecting: { status: "connecting", label: strings.server.connecting },
+  offline: { status: "error", label: strings.server.offline },
+};
+
+/** O servidor do PC e o celular, como aparecem no menu e no topo. */
+function useConnections() {
+  const server = SERVER_STATUS[useServerStatus()];
+  const device = useMainDevice();
+  const deviceStatus: ConnectionStatus = device?.online ? "connected" : "disconnected";
+  return { server, deviceName: device?.name ?? strings.devices.none, deviceStatus };
+}
 
 function SidebarContent({
   collapsed,
@@ -49,7 +67,8 @@ function SidebarContent({
   onNavigate?: () => void;
 }) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const { settings } = useDeck();
+  const { server, deviceName, deviceStatus } = useConnections();
+  const { data: serverInfo } = useServerInfo();
   return (
     <div className="flex h-full flex-col">
       <div
@@ -97,25 +116,35 @@ function SidebarContent({
         {!collapsed ? (
           <div className="rounded-xl border border-sidebar-border bg-background/50 p-3">
             <div className="flex items-center justify-between">
-              <StatusIndicator status="connected" label="Servidor online" />
-              <Wifi className="h-3.5 w-3.5 text-success" />
+              <StatusIndicator {...server} />
+              <Wifi
+                className={cn(
+                  "h-3.5 w-3.5 text-muted-foreground",
+                  server.status === "connected" && "text-success",
+                )}
+              />
             </div>
             <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
               <Smartphone className="h-3.5 w-3.5" />
-              <span className="truncate">{settings.deviceName}</span>
+              <span className="truncate">{deviceName}</span>
             </div>
             <div className="tech-label mt-3 flex justify-between text-[7px] text-muted-foreground/60">
               <span>TAPDECK</span>
-              <span>V 1.4.0</span>
+              <span>{serverInfo && `V ${serverInfo.version}`}</span>
             </div>
           </div>
         ) : (
           <div
             className="flex flex-col items-center gap-3"
-            title="Servidor e Galaxy A10 conectados"
+            title={`${server.label} · ${deviceName}`}
           >
-            <StatusIndicator status="connected" showLabel={false} />
-            <Smartphone className="h-4 w-4 text-muted-foreground" />
+            <StatusIndicator status={server.status} showLabel={false} />
+            <Smartphone
+              className={cn(
+                "h-4 w-4 text-muted-foreground",
+                deviceStatus === "connected" && "text-success",
+              )}
+            />
           </div>
         )}
       </div>
@@ -128,6 +157,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const current = TITLES[pathname] ?? TITLES["/"]!;
+  const { server, deviceName, deviceStatus } = useConnections();
+  const { library, customButtons } = useDeck();
+  const eyebrow =
+    pathname === "/biblioteca"
+      ? `${library.length - customButtons.length} ${current.eyebrow}`
+      : current.eyebrow;
 
   return (
     <div className="flex min-h-screen w-full bg-background">
@@ -183,7 +218,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </button>
             <div className="min-w-0">
               <p className="tech-label hidden text-[7px] text-muted-foreground/60 sm:block">
-                {current.eyebrow}
+                {eyebrow}
               </p>
               <h1 className="truncate text-base font-medium tracking-tight">{current.title}</h1>
             </div>
@@ -192,11 +227,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="hidden items-center gap-4 border-r border-border pr-4 lg:flex">
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
                 <MonitorCog className="h-4 w-4" />
-                <StatusIndicator status="connected" label="Windows" />
+                <StatusIndicator status={server.status} label="Windows" />
               </span>
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Smartphone className="h-4 w-4" />
-                <StatusIndicator status="connected" label="Galaxy A10" />
+                <StatusIndicator status={deviceStatus} label={deviceName} />
               </span>
             </div>
             <Link

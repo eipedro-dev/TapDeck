@@ -7,6 +7,7 @@ import {
   REQUEST_ID_TTL_MS,
 } from '@tapdeck/shared';
 import { ActionDispatcher } from '../actions/action-dispatcher';
+import { ActivityService } from '../activity/activity.service';
 import { RateLimiter } from '../common/rate-limiter';
 import { LayoutService } from '../layout/layout.service';
 
@@ -35,6 +36,7 @@ export class ButtonPressService {
   constructor(
     private readonly layout: LayoutService,
     private readonly dispatcher: ActionDispatcher,
+    private readonly activity: ActivityService,
   ) {}
 
   press(deviceId: string, payload: unknown): Promise<ButtonPressResult> {
@@ -51,18 +53,26 @@ export class ButtonPressService {
     if (!this.deviceLimiter.allow(deviceId)) {
       return Promise.resolve(refuse('RATE_LIMITED'));
     }
-    const result = this.execute(buttonId);
+    const result = this.execute(deviceId, buttonId);
     this.recent.set(key, { result, expiresAt: Date.now() + REQUEST_ID_TTL_MS });
     return result;
   }
 
-  private execute(buttonId: string): Promise<ButtonPressResult> {
+  /** "Testar agora" da central web. */
+  test(buttonId: string): Promise<ButtonPressResult> {
+    return this.execute(null, buttonId);
+  }
+
+  private async execute(
+    deviceId: string | null,
+    buttonId: string,
+  ): Promise<ButtonPressResult> {
     const button = this.layout.findButton(buttonId);
-    if (!button) return Promise.resolve(refuse('NOT_FOUND'));
-    if (!this.cooldown.allow(buttonId)) {
-      return Promise.resolve(refuse('RATE_LIMITED'));
-    }
-    return this.dispatcher.dispatch(button.action);
+    if (!button) return refuse('NOT_FOUND');
+    if (!this.cooldown.allow(buttonId)) return refuse('RATE_LIMITED');
+    const result = await this.dispatcher.dispatch(button.action);
+    this.activity.record(deviceId, button, result);
+    return result;
   }
 
   private forgetExpired(): void {

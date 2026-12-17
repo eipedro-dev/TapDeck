@@ -1,18 +1,11 @@
-import { QueryClient } from "@tanstack/react-query";
-import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
-import { LIBRARY } from "@/lib/deck-data";
-import { routeTree } from "@/routeTree.gen";
+import { LIBRARY } from "@tapdeck/shared";
+import { screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { activity, createFakeServer, device } from "./fake-api";
+import { renderApp } from "./render-app";
 
-async function renderDashboard() {
-  const router = createRouter({
-    routeTree,
-    history: createMemoryHistory({ initialEntries: ["/"] }),
-    context: { queryClient: new QueryClient() },
-  });
-  await router.load();
-  render(<RouterProvider router={router} />);
+async function renderDashboard(server = createFakeServer()) {
+  await renderApp("/", server);
   await screen.findByText("Últimas ações");
 }
 
@@ -20,8 +13,6 @@ const following = (a: Node, b: Node) =>
   !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 
 describe("Dashboard layout", () => {
-  beforeEach(() => window.localStorage.clear());
-
   it("places the library shortcuts right below the recent activity, in the same column", async () => {
     await renderDashboard();
     const activity = screen.getByText("Últimas ações").closest("section")!;
@@ -62,11 +53,42 @@ describe("Dashboard layout", () => {
     expect(grid.className).not.toMatch(/(^|\s)grid-cols-/);
   });
 
-  it("shows real values instead of fixed text", async () => {
-    await renderDashboard();
+  it("shows what the server reports instead of fixed text", async () => {
+    await renderDashboard(createFakeServer({ devices: [device({ name: "Celular da sala" })] }));
     expect(
       screen.getByText(`${LIBRARY.length} ações prontas para usar e adaptar.`),
     ).toBeInTheDocument();
-    expect(screen.getByText("Porta 3737")).toBeInTheDocument();
+    expect(await screen.findByText("Porta 3737")).toBeInTheDocument();
+    expect(await screen.findByText("V 0.1.0")).toBeInTheDocument();
+    expect(await screen.findAllByText("Celular da sala")).not.toHaveLength(0);
+  });
+
+  it("invites to connect a phone while there is none", async () => {
+    await renderDashboard();
+    expect(screen.getByText(/Conecte o celular para começar a usar/)).toBeInTheDocument();
+    expect(screen.getByText("Desconectado")).toBeInTheDocument();
+  });
+
+  it("lists the latest presses with the device, the result and how long ago", async () => {
+    await renderDashboard(
+      createFakeServer({
+        activity: [
+          activity(),
+          activity({ id: 2, buttonLabel: "Steam", ok: false, errorCode: "ACTION_FAILED" }),
+          activity({ id: 3, buttonLabel: "Mudo", deviceName: null, deviceId: null }),
+        ],
+      }),
+    );
+    const card = within(screen.getByText("Últimas ações").closest("section")!);
+    expect(await card.findByText("Chrome")).toBeInTheDocument();
+    expect(card.getByText("Galaxy A10")).toBeInTheDocument();
+    expect(card.getByText("Galaxy A10 · não funcionou")).toBeInTheDocument();
+    expect(card.getByText("Teste pela central")).toBeInTheDocument();
+    expect(card.getAllByText("há 5 minutos")).toHaveLength(3);
+  });
+
+  it("explains the empty activity list", async () => {
+    await renderDashboard();
+    expect(screen.getByText(/Nenhum toque ainda/)).toBeInTheDocument();
   });
 });

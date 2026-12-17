@@ -36,6 +36,7 @@ export const makePage = (cols: number, rows: number, over: Partial<Page> = {}): 
 export function makeService(initial: ConnectionStatus, pages: Page[] = [makePage(4, 3)]) {
   let status = initial;
   const listeners = new Set<(status: ConnectionStatus) => void>();
+  const layoutListeners = new Set<(revision: number) => void>();
   const service = {
     demo: false,
     getStatus: () => status,
@@ -43,7 +44,10 @@ export function makeService(initial: ConnectionStatus, pages: Page[] = [makePage
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    onLayoutChanged: () => () => {},
+    onLayoutChanged: (listener) => {
+      layoutListeners.add(listener);
+      return () => layoutListeners.delete(listener);
+    },
     connect: jest.fn(),
     disconnect: jest.fn(),
     press: jest.fn(async (_buttonId: string): Promise<ButtonPressResult> => ({
@@ -60,7 +64,12 @@ export function makeService(initial: ConnectionStatus, pages: Page[] = [makePage
     status = next;
     listeners.forEach((listener) => listener(next));
   };
-  return { service, setStatus };
+  /** Como quando a web salva uma mudança: o servidor avisa e o app busca o layout novo. */
+  const changeLayout = (changed: Page[]) => {
+    service.getLayout.mockResolvedValue({ revision: 2, pages: changed });
+    layoutListeners.forEach((listener) => listener(2));
+  };
+  return { service, setStatus, changeLayout };
 }
 
 /** O Jest não calcula layout: informa o tamanho do A10 em paisagem para a grade aparecer. */
